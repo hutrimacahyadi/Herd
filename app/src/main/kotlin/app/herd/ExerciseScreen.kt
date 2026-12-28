@@ -30,6 +30,7 @@ private val Speeds = listOf(0.25f, 0.5f, 1f, 2f)
 fun ExerciseScreen(
     exercise: Exercise, library: ExerciseLibrary, sex: ExerciseSex, speed: Float,
     onSex: (ExerciseSex) -> Unit, onSpeed: (Float) -> Unit, onBack: () -> Unit, onStep: (Int) -> Unit,
+    favorite: Boolean, onFavorite: () -> Unit,
 ) {
     var playing by remember { mutableStateOf(true) }
     var frame by remember(exercise) { mutableIntStateOf(0) }
@@ -121,7 +122,11 @@ fun ExerciseScreen(
             IconButton(Icon.BACK, "Back to list", Color.White, onClick = onBack)
             Text(
                 exercise.name, color = Ink, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold,
-                maxLines = 2, overflow = TextOverflow.Ellipsis,
+                maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+            )
+            IconButton(
+                if (favorite) Icon.HEART_FULL else Icon.HEART, if (favorite) "Remove from favorites" else "Add to favorites",
+                Color.White, if (favorite) Coral else Ink, onClick = onFavorite,
             )
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {

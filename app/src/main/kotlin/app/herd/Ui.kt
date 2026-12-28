@@ -46,7 +46,7 @@ fun Chip(text: String, active: Boolean, modifier: Modifier = Modifier, color: Co
     }
 }
 
-enum class Icon { BACK, PREVIOUS, NEXT, PLAY, PAUSE, MALE, FEMALE, BODY, WARNING }
+enum class Icon { BACK, PREVIOUS, NEXT, PLAY, PAUSE, MALE, FEMALE, BODY, WARNING, HEART, HEART_FULL, CLOSE }
 
 @Composable
 fun IconButton(icon: Icon, label: String, fill: Color = Mist, tint: Color = Ink, size: Int = 52, onClick: () -> Unit) {
@@ -67,6 +67,17 @@ fun IconButton(icon: Icon, label: String, fill: Color = Mist, tint: Color = Ink,
             fun line(x: Float, y: Float, x2: Float, y2: Float) = drawLine(tint, Offset(x * u, y * u), Offset(x2 * u, y2 * u), 2.2f * u, StrokeCap.Round)
             fun ring(x: Float, y: Float, r: Float) = drawCircle(tint, r * u, Offset(x * u, y * u), style = Stroke(2.2f * u))
             when (icon) {
+                Icon.HEART, Icon.HEART_FULL -> {
+                    val heart = Path()
+                    heart.moveTo(10 * u, 17 * u)
+                    heart.cubicTo(u, 11 * u, u, 3 * u, 6 * u, 3 * u)
+                    heart.cubicTo(8 * u, 3 * u, 9.5f * u, 4 * u, 10 * u, 6 * u)
+                    heart.cubicTo(10.5f * u, 4 * u, 12 * u, 3 * u, 14 * u, 3 * u)
+                    heart.cubicTo(19 * u, 3 * u, 19 * u, 11 * u, 10 * u, 17 * u)
+                    heart.close()
+                    if (icon == Icon.HEART_FULL) drawPath(heart, tint) else drawPath(heart, tint, style = Stroke(2.2f * u))
+                }
+                Icon.CLOSE -> { line(5f, 5f, 15f, 15f); line(15f, 5f, 5f, 15f) }
                 Icon.MALE -> { ring(8f, 12f, 5f); line(12f, 8f, 17f, 3f); line(12f, 3f, 17f, 3f); line(17f, 3f, 17f, 8f) }
                 Icon.FEMALE -> { ring(10f, 7f, 5f); line(10f, 12f, 10f, 19f); line(7f, 16f, 13f, 16f) }
                 Icon.BODY -> { ring(10f, 3.5f, 2f); line(3f, 8f, 17f, 8f); line(10f, 8f, 10f, 13f); line(10f, 13f, 6f, 19f); line(10f, 13f, 14f, 19f) }
