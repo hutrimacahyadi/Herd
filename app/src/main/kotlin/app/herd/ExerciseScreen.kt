@@ -39,6 +39,8 @@ fun ExerciseScreen(
     var wrong by remember(exercise) { mutableStateOf(false) }
     var error by remember(exercise, sex) { mutableStateOf(false) }
 
+    var panel by remember(exercise) { mutableStateOf<Icon?>(null) }
+
     val stage: @Composable (Modifier) -> Unit = { modifier ->
         Box(modifier) {
             ExercisePlayer(
@@ -47,9 +49,23 @@ fun ExerciseScreen(
                 theme = ExerciseTheme.SOFT_BLUE,
                 onMuscle = { muscle = it }, onFrame = { frame = it }, onError = { error = true },
             )
-            Row(Modifier.align(Alignment.TopEnd).padding(12.dp), Arrangement.spacedBy(6.dp)) {
-                for (body in ExerciseSex.entries) {
-                    Chip(if (body == ExerciseSex.MALE) "Male" else "Female", sex == body, idle = Color.White) { onSex(body) }
+            Column(Modifier.align(Alignment.TopEnd).padding(12.dp), Arrangement.spacedBy(10.dp)) {
+                IconButton(if (sex == ExerciseSex.MALE) Icon.MALE else Icon.FEMALE, "Switch body", Color.White) {
+                    onSex(if (sex == ExerciseSex.MALE) ExerciseSex.FEMALE else ExerciseSex.MALE)
+                }
+                IconButton(Icon.BODY, "Working muscles", if (panel == Icon.BODY) Cobalt else Color.White, if (panel == Icon.BODY) Color.White else Ink) {
+                    panel = if (panel == Icon.BODY) null else Icon.BODY
+                    muscle = 0
+                    mistake = null
+                    wrong = false
+                }
+                if (exercise.mistakes.isNotEmpty()) {
+                    IconButton(Icon.WARNING, "Common mistakes", if (panel == Icon.WARNING) Coral else Color.White, if (panel == Icon.WARNING) Color.White else Coral) {
+                        val open = panel != Icon.WARNING
+                        panel = if (open) Icon.WARNING else null
+                        mistake = if (open) exercise.mistakes.first() else null
+                        wrong = open
+                    }
                 }
             }
             if (error) Text("This exercise could not be opened. Try the next one.", Modifier.align(Alignment.Center).padding(32.dp), Coral)
@@ -58,32 +74,21 @@ fun ExerciseScreen(
 
     val dock: @Composable (Modifier) -> Unit = { modifier ->
         Column(modifier.background(Color.White, RoundedCornerShape(28.dp)).padding(vertical = 14.dp), Arrangement.spacedBy(10.dp)) {
-            Scroller {
+            if (panel == Icon.BODY) Scroller {
                 exercise.muscles.forEachIndexed { i, item ->
-                    Chip(item.name, muscle == i + 1, color = Coral) { muscle = if (muscle == i + 1) 0 else i + 1 }
+                    MuscleTile(item.name, muscle == i + 1) { muscle = if (muscle == i + 1) 0 else i + 1 }
                 }
             }
-            if (exercise.mistakes.isNotEmpty()) {
+            if (panel == Icon.WARNING) {
                 Row(Modifier.padding(horizontal = 16.dp).background(Mist, CircleShape).padding(4.dp)) {
-                    Chip("Correct form", !wrong, Modifier.weight(1f), color = Mint) {
-                        if (!wrong) mistake = null
-                        wrong = false
-                    }
-                    Chip("Wrong form", wrong, Modifier.weight(1f), color = Coral) {
-                        mistake = mistake ?: exercise.mistakes.first()
-                        wrong = true
-                    }
+                    Chip("Correct form", !wrong, Modifier.weight(1f), color = Mint) { wrong = false }
+                    Chip("Wrong form", wrong, Modifier.weight(1f), color = Coral) { wrong = true }
                 }
                 Scroller {
                     for (item in exercise.mistakes) {
                         Chip(item.label, item == mistake, color = if (wrong) Coral else Mint) {
-                            if (item == mistake && wrong) {
-                                mistake = null
-                                wrong = false
-                            } else {
-                                mistake = item
-                                wrong = true
-                            }
+                            mistake = item
+                            wrong = true
                         }
                     }
                 }
@@ -97,16 +102,16 @@ fun ExerciseScreen(
                 Text("${frame + 1} / ${exercise.frames}", color = Quiet, fontSize = 13.sp)
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Spacer(Modifier.width(76.dp))
+                Chip("${speed.toString().removeSuffix(".0")}×", false, Modifier.width(72.dp)) {
+                    onSpeed(Speeds[(Speeds.indexOf(speed) + 1) % Speeds.size])
+                }
                 IconButton(Icon.PREVIOUS, "Previous exercise") { onStep(-1) }
                 IconButton(if (playing) Icon.PAUSE else Icon.PLAY, if (playing) "Pause" else "Play", Cobalt, Color.White, 68) {
                     playing = !playing
                     goTo = null
                 }
                 IconButton(Icon.NEXT, "Next exercise") { onStep(1) }
-                Chip("${speed.toString().removeSuffix(".0")}×", false, Modifier.width(76.dp)) {
-                    onSpeed(Speeds[(Speeds.indexOf(speed) + 1) % Speeds.size])
-                }
+                Spacer(Modifier.width(72.dp))
             }
         }
     }

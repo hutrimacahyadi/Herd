@@ -15,6 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -41,7 +44,7 @@ fun Chip(text: String, active: Boolean, modifier: Modifier = Modifier, color: Co
     }
 }
 
-enum class Icon { BACK, PREVIOUS, NEXT, PLAY, PAUSE }
+enum class Icon { BACK, PREVIOUS, NEXT, PLAY, PAUSE, MALE, FEMALE, BODY, WARNING }
 
 @Composable
 fun IconButton(icon: Icon, label: String, fill: Color = Mist, tint: Color = Ink, size: Int = 52, onClick: () -> Unit) {
@@ -58,7 +61,13 @@ fun IconButton(icon: Icon, label: String, fill: Color = Mist, tint: Color = Ink,
                 path.close()
                 drawPath(path, tint)
             }
+            fun line(x: Float, y: Float, x2: Float, y2: Float) = drawLine(tint, Offset(x * u, y * u), Offset(x2 * u, y2 * u), 2.2f * u, StrokeCap.Round)
+            fun ring(x: Float, y: Float, r: Float) = drawCircle(tint, r * u, Offset(x * u, y * u), style = Stroke(2.2f * u))
             when (icon) {
+                Icon.MALE -> { ring(8f, 12f, 5f); line(12f, 8f, 17f, 3f); line(12f, 3f, 17f, 3f); line(17f, 3f, 17f, 8f) }
+                Icon.FEMALE -> { ring(10f, 7f, 5f); line(10f, 12f, 10f, 19f); line(7f, 16f, 13f, 16f) }
+                Icon.BODY -> { ring(10f, 3.5f, 2f); line(3f, 8f, 17f, 8f); line(10f, 8f, 10f, 13f); line(10f, 13f, 6f, 19f); line(10f, 13f, 14f, 19f) }
+                Icon.WARNING -> { line(10f, 2f, 1f, 18f); line(1f, 18f, 19f, 18f); line(19f, 18f, 10f, 2f); line(10f, 8f, 10f, 12f); line(10f, 15f, 10f, 15f) }
                 Icon.BACK -> shape(12f, 2f, 4f, 10f, 12f, 18f, 14.5f, 15.5f, 9f, 10f, 14.5f, 4.5f)
                 Icon.PREVIOUS -> { shape(16f, 3f, 6f, 10f, 16f, 17f); shape(3f, 3f, 6f, 3f, 6f, 17f, 3f, 17f) }
                 Icon.NEXT -> { shape(4f, 3f, 14f, 10f, 4f, 17f); shape(14f, 3f, 17f, 3f, 17f, 17f, 14f, 17f) }
