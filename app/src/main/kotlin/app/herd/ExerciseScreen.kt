@@ -31,6 +31,7 @@ fun ExerciseScreen(
     exercise: Exercise, library: ExerciseLibrary, sex: ExerciseSex, speed: Float,
     onSex: (ExerciseSex) -> Unit, onSpeed: (Float) -> Unit, onBack: () -> Unit, onStep: (Int) -> Unit,
     favorite: Boolean, onFavorite: () -> Unit,
+    similar: List<Exercise>, onOpen: (Exercise) -> Unit, onAdd: () -> Unit,
 ) {
     var playing by remember { mutableStateOf(true) }
     var frame by remember(exercise) { mutableIntStateOf(0) }
@@ -47,7 +48,7 @@ fun ExerciseScreen(
             ExercisePlayer(
                 exercise, library, Modifier.fillMaxSize(),
                 sex = sex, playing = playing, speed = speed, frame = goTo, mistake = mistake, wrong = wrong, muscle = muscle,
-                theme = ExerciseTheme.SOFT_BLUE,
+                theme = if (Dark) ExerciseTheme.DARK else ExerciseTheme.SOFT_BLUE,
                 onMuscle = { muscle = it }, onFrame = { frame = it }, onError = { error = true },
             )
             Column(Modifier.align(Alignment.TopEnd).padding(12.dp), Arrangement.spacedBy(10.dp)) {
@@ -74,7 +75,11 @@ fun ExerciseScreen(
     }
 
     val dock: @Composable (Modifier) -> Unit = { modifier ->
-        Column(modifier.background(Color.White, RoundedCornerShape(28.dp)).padding(vertical = 14.dp), Arrangement.spacedBy(10.dp)) {
+        Column(modifier.background(Card, RoundedCornerShape(28.dp)).padding(vertical = 14.dp), Arrangement.spacedBy(10.dp)) {
+            if (panel == null && similar.isNotEmpty()) {
+                Text("Similar exercises", Modifier.padding(horizontal = 16.dp), color = Quiet, fontSize = 13.sp)
+                Scroller { for (item in similar) Chip(item.name, false) { onOpen(item) } }
+            }
             if (panel == Icon.BODY) Scroller {
                 exercise.muscles.forEachIndexed { i, item ->
                     MuscleTile(item.name, muscle == i + 1) { muscle = if (muscle == i + 1) 0 else i + 1 }
@@ -119,15 +124,16 @@ fun ExerciseScreen(
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Row(Modifier.padding(12.dp, 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            IconButton(Icon.BACK, "Back to list", Color.White, onClick = onBack)
+            IconButton(Icon.BACK, "Back to list", Card, onClick = onBack)
             Text(
                 exercise.name, color = Ink, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold,
                 maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
             IconButton(
                 if (favorite) Icon.HEART_FULL else Icon.HEART, if (favorite) "Remove from favorites" else "Add to favorites",
-                Color.White, if (favorite) Coral else Ink, onClick = onFavorite,
+                Card, if (favorite) Coral else Ink, onClick = onFavorite,
             )
+            IconButton(Icon.PLUS, "Add to program", Card, onClick = onAdd)
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             // Phones stack the stage above the controls. Landscape puts them side by side.

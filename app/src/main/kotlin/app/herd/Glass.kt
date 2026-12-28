@@ -28,7 +28,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 
 /** A see-through white for things that float. */
-val Glass = Color.White.copy(alpha = 0.66f)
+val Glass get() = Card.copy(alpha = 0.66f)
 
 /** Records what is drawn, so that glass in front can blur it. */
 fun Modifier.glassSource(layer: GraphicsLayer, back: Color) = drawWithContent {
@@ -48,9 +48,9 @@ fun Modifier.glass(behind: GraphicsLayer, shape: Shape): Modifier {
         blur.renderEffect = BlurEffect(24.dp.toPx(), 24.dp.toPx(), TileMode.Clamp)
         blur.record { translate(-at.x, -at.y) { drawLayer(behind) } }
         drawLayer(blur)
-        drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.72f), Color.White.copy(alpha = 0.52f))))
+        drawRect(Brush.verticalGradient(listOf(Card.copy(alpha = 0.72f), Card.copy(alpha = 0.52f))))
         drawContent()
-    }.border(1.dp, Color.White.copy(alpha = 0.85f), shape)
+    }.border(1.dp, Card.copy(alpha = 0.85f), shape)
 }
 
 /** Shrinks a little under the finger, springs back and gives a tick. */

@@ -94,7 +94,7 @@ class UpdateReceiver : BroadcastReceiver() {
 @Composable
 fun UpdateBar() {
     val context = LocalContext.current
-    Chip(Updater.label, false, idle = Color.White) {
+    Chip(Updater.label, false, idle = Card) {
         Updater.tap(context)
     }
 }

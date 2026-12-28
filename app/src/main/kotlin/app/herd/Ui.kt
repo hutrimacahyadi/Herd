@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,9 +31,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 // Mist is the edge of the player's soft blue backdrop, so the 3D stage has no border.
-val Mist = Color(0xffeff4fa)
-val Ink = Color(0xff14213d)
-val Quiet = Color(0xff56627a)
+// Follows the dark mode of the phone.
+var Dark by mutableStateOf(false)
+val Mist get() = Color(if (Dark) 0xff101724 else 0xffeff4fa)
+val Card get() = Color(if (Dark) 0xff1c2740 else 0xffffffff)
+val Ink get() = Color(if (Dark) 0xffeef2fb else 0xff14213d)
+val Quiet get() = Color(if (Dark) 0xff9aa6c0 else 0xff56627a)
 val Cobalt = Color(0xff2f5bea)
 val Coral = Color(0xffd93a30)
 val Mint = Color(0xff0b7a5a)
@@ -42,17 +48,17 @@ fun Chip(text: String, active: Boolean, modifier: Modifier = Modifier, color: Co
             .semantics { selected = active }.heightIn(min = 48.dp).padding(horizontal = 18.dp),
         Alignment.Center,
     ) {
-        Text(text, color = if (active) Color.White else Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(text, color = if (active) (if (color == Ink) Card else Color.White) else Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
     }
 }
 
-enum class Icon { BACK, PREVIOUS, NEXT, PLAY, PAUSE, MALE, FEMALE, BODY, WARNING, HEART, HEART_FULL, CLOSE }
+enum class Icon { BACK, PREVIOUS, NEXT, PLAY, PAUSE, MALE, FEMALE, BODY, WARNING, HEART, HEART_FULL, CLOSE, PLUS }
 
 @Composable
 fun IconButton(icon: Icon, label: String, fill: Color = Mist, tint: Color = Ink, size: Int = 52, onClick: () -> Unit) {
     Box(
         Modifier.press(onClick).size(size.dp).clip(CircleShape).background(animateColorAsState(fill, label = "button").value)
-            .border(1.dp, Color.White.copy(alpha = 0.8f), CircleShape).semantics { contentDescription = label },
+            .border(1.dp, Card.copy(alpha = 0.8f), CircleShape).semantics { contentDescription = label },
         Alignment.Center,
     ) {
         Canvas(Modifier.size(20.dp)) {
@@ -77,6 +83,7 @@ fun IconButton(icon: Icon, label: String, fill: Color = Mist, tint: Color = Ink,
                     heart.close()
                     if (icon == Icon.HEART_FULL) drawPath(heart, tint) else drawPath(heart, tint, style = Stroke(2.2f * u))
                 }
+                Icon.PLUS -> { line(10f, 4f, 10f, 16f); line(4f, 10f, 16f, 10f) }
                 Icon.CLOSE -> { line(5f, 5f, 15f, 15f); line(15f, 5f, 5f, 15f) }
                 Icon.MALE -> { ring(8f, 12f, 5f); line(12f, 8f, 17f, 3f); line(12f, 3f, 17f, 3f); line(17f, 3f, 17f, 8f) }
                 Icon.FEMALE -> { ring(10f, 7f, 5f); line(10f, 12f, 10f, 19f); line(7f, 16f, 13f, 16f) }
