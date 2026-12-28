@@ -77,7 +77,9 @@ fun SharedPreferences.finish(workout: Workout, programs: List<Program>): List<Pr
     editor.putString("history", JSONArray(history().map { it.json() } + workout.record().json()).toString())
     editor.apply()
     // Programs may have been deleted since the start, so the name has to match too.
-    val target = if (programs.getOrNull(workout.program)?.name == workout.name) workout.program
+    // An empty workout never changes a program, whatever the programs are called.
+    val target = if (workout.program < 0) -1
+        else if (programs.getOrNull(workout.program)?.name == workout.name) workout.program
         else programs.indexOfFirst { it.name == workout.name }
     return programs.mapIndexed { index, program ->
         if (index != target) return@mapIndexed program

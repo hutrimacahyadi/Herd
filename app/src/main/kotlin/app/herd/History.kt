@@ -118,15 +118,21 @@ fun HistoryScreen(saved: SharedPreferences, exercises: List<Exercise>, modifier:
     }
     val names = remember(exercises) { exercises.associate { it.id to it.name } }
     var progress by remember { mutableStateOf(false) }
+    var calendar by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf<String?>(null) }
     Column(modifier.verticalScroll(rememberScrollState()).padding(padding), Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip("Workouts", !progress && !muscles, Modifier.weight(1f), Cobalt, Card) { progress = false; muscles = false; open = null }
-            Chip("Progress & PR", progress, Modifier.weight(1f), Cobalt, Card) { progress = true; muscles = false; open = null }
-            Chip("Muscles", muscles, Modifier.weight(1f), Cobalt, Card) { muscles = true; progress = false; open = null }
+            fun show(p: Boolean, m: Boolean, c: Boolean) { progress = p; muscles = m; calendar = c; open = null }
+            Chip("Workouts", !progress && !muscles && !calendar, Modifier.weight(1f), Cobalt, Card) { show(false, false, false) }
+            Chip("Calendar", calendar, Modifier.weight(1f), Cobalt, Card) { show(false, false, true) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip("Progress", progress, Modifier.weight(1f), Cobalt, Card) { show(true, false, false) }
+            Chip("Muscles", muscles, Modifier.weight(1f), Cobalt, Card) { show(false, true, false) }
         }
         if (history.isEmpty()) Text("Finish a workout and it shows up here.", color = Quiet)
-        if (muscles) Muscles(history, exercises)
+        if (calendar) CalendarView(history.filter { it.items.isNotEmpty() })
+        else if (muscles) Muscles(history, exercises)
         else if (!progress) for (r in history.asReversed()) Panel {
             val key = "${r.start}"
             Column(Modifier.fillMaxWidth().press { open = if (open == key) null else key }) {
@@ -170,9 +176,7 @@ fun HistoryScreen(saved: SharedPreferences, exercises: List<Exercise>, modifier:
                 Text(names[key.first] ?: key.first, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 Text("PR ${"%.1f".format(top.best())} ${top.unit()}", color = Quiet, fontSize = 13.sp)
             }
-            if (open == id) Row(Modifier.fillMaxWidth().height(96.dp), Arrangement.spacedBy(4.dp), Alignment.Bottom) {
-                for (s in sessions.takeLast(12)) Box(Modifier.weight(1f).fillMaxHeight((s.best() / top.best()).toFloat()).background(Cobalt))
-            }
+            if (open == id) ExerciseProgress(history, key.first, key.second)
         }
     }
 }

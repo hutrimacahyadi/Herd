@@ -175,6 +175,7 @@ fun ProgramsScreen(
         } else {
             var creating by remember { mutableStateOf(false) }
             Action("Suggest a program for me", Modifier.fillMaxWidth(), Style.PRIMARY, onClick = onPlan)
+            Action("Start empty workout", Modifier.fillMaxWidth()) { onStart(-1) }
             programs.forEachIndexed { i, p ->
                 Panel {
                     Row(Modifier.fillMaxWidth().press { onOpened(i) }, verticalAlignment = Alignment.CenterVertically) {

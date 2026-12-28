@@ -110,7 +110,11 @@ private fun Herd(library: ExerciseLibrary) {
     }
     fun start(index: Int) {
         // A workout that is already running is shown, not replaced.
-        if (workout == null) programs.getOrNull(index)?.let { train(it.begin(index)) }
+        // An index of -1 starts without a program.
+        if (workout == null) {
+            if (index < 0) train(Workout(-1, "Quick workout", System.currentTimeMillis(), emptyList()))
+            else programs.getOrNull(index)?.let { train(it.begin(index)) }
+        }
         logging = true
     }
     fun toggleFavorite(id: String) {
