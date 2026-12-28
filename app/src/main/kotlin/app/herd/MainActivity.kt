@@ -43,16 +43,6 @@ import app.herd.player.ExerciseSex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-// The same groups are in motions/thumbs.py, which draws their pictures.
-private val Groups = linkedMapOf(
-    "Chest" to setOf("Chest"),
-    "Back" to setOf("Lats", "Upper Back", "Lower Back", "Traps", "Neck"),
-    "Shoulders" to setOf("Front Delts", "Side Delts", "Rear Delts"),
-    "Arms" to setOf("Biceps", "Triceps", "Forearms"),
-    "Core" to setOf("Core", "Obliques"),
-    "Legs" to setOf("Quads", "Hamstrings", "Glutes", "Calves", "Tibialis", "Adductors", "Abductors", "Hip Flexors"),
-)
-
 class MainActivity : ComponentActivity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -72,19 +62,16 @@ private fun Herd(library: ExerciseLibrary) {
     var open by remember { mutableStateOf<Exercise?>(null) }
     var search by remember { mutableStateOf("") }
     var group by remember { mutableStateOf<String?>(null) }
+    var part by remember { mutableStateOf<String?>(null) }
     var sex by remember { mutableStateOf(ExerciseSex.MALE) }
     var speed by remember { mutableFloatStateOf(1f) }
     val list = rememberLazyGridState()
-    val shown = remember(exercises, search, group) {
-        val words = search.trim().split(" ")
-        val wanted = Groups[group]
+    val shown = remember(exercises, search, group, part) {
         exercises.filter { e ->
-            // A group lists the exercises that work it hard, not every one that only touches it.
-            words.all { e.name.contains(it, ignoreCase = true) } &&
-                (wanted == null || e.muscles.any { it.name in wanted && it.share >= 0.75f })
+            e.matches(search) && (part?.let { e.isIn(it) } ?: group?.let { e.isInGroup(it) } ?: true)
         }
     }
-    LaunchedEffect(search, group) { list.scrollToItem(0) }
+    LaunchedEffect(search, group, part) { list.scrollToItem(0) }
 
     Box(Modifier.fillMaxSize().background(Mist)) {
         val exercise = open
@@ -132,7 +119,7 @@ private fun Herd(library: ExerciseLibrary) {
                 }
                 Column(Modifier.weight(1f)) {
                     Text("Herd", color = Ink, fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.Black)
-                    Text("${shown.size} ${group?.lowercase() ?: ""} exercises".replace("  ", " "), color = Quiet, fontSize = 13.sp)
+                    Text("${shown.size} ${(part ?: group)?.lowercase() ?: ""} exercises".replace("  ", " "), color = Quiet, fontSize = 13.sp)
                 }
                 UpdateBar()
             }
@@ -143,9 +130,19 @@ private fun Herd(library: ExerciseLibrary) {
                     .padding(12.dp),
                 Arrangement.spacedBy(10.dp),
             ) {
+                group?.let { chosen ->
+                    val parts = remember(exercises, chosen) { partsOf(chosen).filter { p -> exercises.any { it.isIn(p) } } }
+                    Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) {
+                        PartChip("All", part == null) { part = null }
+                        for (name in parts) PartChip(name, part == name) { part = name }
+                    }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     for (name in Groups.keys) {
-                        MuscleTile(name, group == name, Modifier.weight(1f), "group-$name") { group = if (group == name) null else name }
+                        MuscleTile(name, group == name, Modifier.weight(1f), "group-$name") {
+                            group = if (group == name) null else name
+                            part = null
+                        }
                     }
                 }
                 BasicTextField(
@@ -161,4 +158,13 @@ private fun Herd(library: ExerciseLibrary) {
             }
         }
     }
+}
+
+@Composable
+private fun PartChip(name: String, chosen: Boolean, onClick: () -> Unit) {
+    Text(
+        name,
+        Modifier.press(onClick = onClick).clip(CircleShape).background(if (chosen) Cobalt else Color.White).padding(16.dp, 10.dp),
+        color = if (chosen) Color.White else Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+    )
 }
