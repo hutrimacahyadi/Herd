@@ -16,9 +16,6 @@ class PlaybackTest {
     @Test
     fun playsEveryExerciseAndMistakeMale() = playEverything(ExerciseSex.MALE)
 
-    @Test
-    fun playsEveryExerciseAndMistakeFemale() = playEverything(ExerciseSex.FEMALE)
-
     private fun playEverything(sex: ExerciseSex) {
         val exercises = library.exercises()
         assertEquals(680, exercises.size)

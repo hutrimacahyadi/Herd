@@ -18,6 +18,7 @@ enum class Tab(val label: String, val icon: Icon) {
     EXERCISES("Exercises", Icon.DUMBBELL),
     FAVORITES("Favorites", Icon.HEART),
     PROGRAMS("Programs", Icon.CALENDAR),
+    HISTORY("History", Icon.CLOCK),
     SETTINGS("Settings", Icon.GEAR),
 }
 

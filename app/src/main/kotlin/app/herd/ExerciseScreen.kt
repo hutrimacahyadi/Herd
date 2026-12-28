@@ -29,7 +29,7 @@ private val Speeds = listOf(0.25f, 0.5f, 1f, 2f)
 @Composable
 fun ExerciseScreen(
     exercise: Exercise, library: ExerciseLibrary, sex: ExerciseSex, speed: Float,
-    onSex: (ExerciseSex) -> Unit, onSpeed: (Float) -> Unit, onBack: () -> Unit, onStep: (Int) -> Unit,
+    onSpeed: (Float) -> Unit, onBack: () -> Unit, onStep: (Int) -> Unit,
     favorite: Boolean, onFavorite: () -> Unit,
     similar: List<Exercise>, onOpen: (Exercise) -> Unit, onAdd: () -> Unit,
 ) {
@@ -52,9 +52,6 @@ fun ExerciseScreen(
                 onMuscle = { muscle = it }, onFrame = { frame = it }, onError = { error = true },
             )
             Column(Modifier.align(Alignment.TopEnd).padding(12.dp), Arrangement.spacedBy(10.dp)) {
-                IconButton(if (sex == ExerciseSex.MALE) Icon.MALE else Icon.FEMALE, "Switch body", Glass) {
-                    onSex(if (sex == ExerciseSex.MALE) ExerciseSex.FEMALE else ExerciseSex.MALE)
-                }
                 IconButton(Icon.BODY, "Working muscles", if (panel == Icon.BODY) Cobalt else Glass, if (panel == Icon.BODY) Color.White else Ink) {
                     panel = if (panel == Icon.BODY) null else Icon.BODY
                     muscle = 0

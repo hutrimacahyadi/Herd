@@ -15,7 +15,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.herd.player.Exercise
-import app.herd.player.ExerciseSex
 
 // Each movement lists names from the catalog that can stand in for each other.
 private val Moves = mapOf(
@@ -114,7 +113,7 @@ private fun plan(
             val hold = move == "plank"
             Step(
                 pick.id, List(goal.sets) { SetRow(reps = if (hold) "30" else goal.reps.toString()) }, goal.rest,
-                if (hold) "Hold. Reps are seconds." else "",
+                "", if (hold) "time" else "",
             )
         }
         Program("$weekday · ${day.name}", steps)
@@ -134,10 +133,10 @@ private fun Options(label: String, options: Collection<String>, chosen: String, 
 /** Asks a few questions, shows the suggested week and saves it as programs. */
 @Composable
 fun PlannerScreen(
-    exercises: List<Exercise>, sex: ExerciseSex, onSex: (ExerciseSex) -> Unit,
+    exercises: List<Exercise>,
     onClose: () -> Unit, onSave: (List<Program>) -> Unit,
 ) {
-    var focus by remember { mutableStateOf(if (sex == ExerciseSex.FEMALE) "Legs and glutes" else "Balanced") }
+    var focus by remember { mutableStateOf("Balanced") }
     var days by remember { mutableIntStateOf(3) }
     var goal by remember { mutableStateOf("Muscle") }
     var kit by remember { mutableStateOf("Full gym") }
@@ -153,10 +152,6 @@ fun PlannerScreen(
             IconButton(Icon.CLOSE, "Close", Card, size = 44, onClick = onClose)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
-            Options("For", listOf("Male", "Female"), if (sex == ExerciseSex.MALE) "Male" else "Female") {
-                onSex(if (it == "Male") ExerciseSex.MALE else ExerciseSex.FEMALE)
-                focus = if (it == "Female") "Legs and glutes" else "Balanced"
-            }
             Options("Focus", Focus.keys, focus) { focus = it }
             Options("Goal", Goals.keys, goal) { goal = it }
             Options("Days a week", Weeks.keys.map { "$it" }, "$days") { days = it.toInt() }

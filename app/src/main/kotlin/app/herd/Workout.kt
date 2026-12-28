@@ -1,8 +1,6 @@
 package app.herd
 
 import android.content.SharedPreferences
-import android.media.AudioManager
-import android.media.ToneGenerator
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -57,7 +55,7 @@ fun SharedPreferences.save(workout: Workout?) {
 private fun String.number() = replace(',', '.').toDoubleOrNull() ?: 0.0
 
 private val Workout.sets get() = items.sumOf { item -> item.sets.count { it.done } }
-private val Workout.volume get() = items.sumOf { item -> item.sets.filter { it.done }.sumOf { it.kg.number() * it.reps.number() } }
+private val Workout.volume get() = items.filter { it.mode == "" }.sumOf { item -> item.sets.filter { it.done && it.type != "W" }.sumOf { it.kg.number() * it.reps.number() } }
 
 private fun duration(from: Long, to: Long): String {
     val s = (to - from) / 1000
@@ -76,6 +74,7 @@ fun SharedPreferences.finish(workout: Workout, programs: List<Program>): List<Pr
         val done = item.sets.filter { it.done }
         if (done.isNotEmpty()) editor.putString("last:${item.id}", done.joinToString(";") { "${it.kg}|${it.reps}" })
     }
+    editor.putString("history", JSONArray(history().map { it.json() } + workout.record().json()).toString())
     editor.apply()
     // Programs may have been deleted since the start, so the name has to match too.
     val target = if (programs.getOrNull(workout.program)?.name == workout.name) workout.program
@@ -92,10 +91,23 @@ fun SharedPreferences.finish(workout: Workout, programs: List<Program>): List<Pr
     }
 }
 
+private val Types = listOf("", "W", "D", "F")
+
+@Composable
+fun ModeButton(step: Step, onChange: (Step) -> Unit) {
+    val modes = listOf("", "time", "distance")
+    val names = listOf("Weight × reps", "Time", "Distance + time")
+    val at = modes.indexOf(step.mode).coerceAtLeast(0)
+    Action("Log: ${names[at]}", style = Style.NEUTRAL) {
+        // Numbers of one kind mean nothing in another, so they are cleared.
+        onChange(step.copy(mode = modes[(at + 1) % 3], sets = step.sets.map { it.copy(kg = "", reps = "", done = false) }))
+    }
+}
+
 @Composable
 private fun Field(value: String, decimal: Boolean, modifier: Modifier, onChange: (String) -> Unit) {
     BasicTextField(
-        value, { new -> if (new.length <= 6 && new.all { it.isDigit() || (decimal && (it == '.' || it == ',')) }) onChange(new) },
+        value, { new -> if (new.length <= 7 && new.all { it.isDigit() || (decimal && (it == '.' || it == ',')) }) onChange(new) },
         modifier, singleLine = true, cursorBrush = SolidColor(Cobalt),
         textStyle = TextStyle(Ink, 16.sp, textAlign = TextAlign.Center),
         keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number),
@@ -117,15 +129,15 @@ private fun Cell(text: String, modifier: Modifier) =
  * each set, and without it the plan of a program.
  */
 @Composable
-fun SetTable(sets: List<SetRow>, onChange: (List<SetRow>) -> Unit, previous: List<String>? = null, onDone: (List<SetRow>) -> Unit = onChange) {
+fun SetTable(sets: List<SetRow>, onChange: (List<SetRow>) -> Unit, previous: List<String>? = null, mode: String = "", onDone: (List<SetRow>) -> Unit = onChange) {
     fun set(i: Int, new: SetRow) = onChange(sets.mapIndexed { j, s -> if (i == j) new else s })
     val gap = Arrangement.spacedBy(8.dp)
     Column(verticalArrangement = gap) {
         Row(horizontalArrangement = gap) {
             Cell("Set", Modifier.width(36.dp))
             if (previous != null) Cell("Previous", Modifier.weight(1.2f))
-            Cell("kg", Modifier.weight(1f))
-            Cell("Reps", Modifier.weight(1f))
+            Cell(if (mode == "distance") "km" else "kg", Modifier.weight(1f))
+            Cell(if (mode == "") "Reps" else "Sec", Modifier.weight(1f))
             Box(Modifier.width(40.dp))
         }
         sets.forEachIndexed { i, row ->
@@ -133,7 +145,9 @@ fun SetTable(sets: List<SetRow>, onChange: (List<SetRow>) -> Unit, previous: Lis
                 Modifier.background(if (row.done) Mint.copy(alpha = 0.25f) else Color.Transparent, RoundedCornerShape(12.dp)),
                 gap, Alignment.CenterVertically,
             ) {
-                Cell("${i + 1}", Modifier.width(36.dp))
+                Cell(row.type.ifEmpty { "${i + 1}" }, Modifier.width(36.dp).press {
+                    set(i, row.copy(type = Types[(Types.indexOf(row.type) + 1) % Types.size]))
+                }.padding(vertical = 12.dp))
                 if (previous != null) Cell(previous.getOrNull(i) ?: "–", Modifier.weight(1.2f))
                 Field(row.kg, true, Modifier.weight(1f)) { set(i, row.copy(kg = it)) }
                 Field(row.reps, false, Modifier.weight(1f)) { set(i, row.copy(reps = it)) }
@@ -178,19 +192,6 @@ fun WorkoutScreen(
         while (true) {
             now = System.currentTimeMillis()
             delay(250)
-        }
-    }
-    LaunchedEffect(workout.restEnd) {
-        val wait = workout.restEnd - System.currentTimeMillis()
-        if (wait > 0) {
-            delay(wait)
-            val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 80)
-            try {
-                tone.startTone(ToneGenerator.TONE_PROP_BEEP2, 400)
-                delay(500)
-            } finally {
-                tone.release()
-            }
         }
     }
     BackHandler(onBack = onMinimize)
@@ -249,7 +250,9 @@ fun WorkoutScreen(
                             textStyle = TextStyle(Ink, 14.sp), cursorBrush = SolidColor(Cobalt),
                             decorationBox = { field -> Box { if (step.note.isEmpty()) Text("Note", color = Quiet); field() } },
                         )
-                        SetTable(step.sets, { setItem(i, step.copy(sets = it)) }, previous) { ticked ->
+                        ModeButton(step) { setItem(i, it) }
+                        Text("Tap a set number: W warm-up, D drop, F failure", color = Quiet, fontSize = 11.sp)
+                        SetTable(step.sets, { setItem(i, step.copy(sets = it)) }, previous, step.mode) { ticked ->
                             confirmFinish = false
                             val end = if (step.rest > 0) System.currentTimeMillis() + step.rest * 1000L else 0L
                             val new = workout.items.mapIndexed { j, s -> if (i == j) step.copy(sets = ticked) else s }

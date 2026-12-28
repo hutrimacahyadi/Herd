@@ -93,9 +93,7 @@ private fun Herd(library: ExerciseLibrary) {
     // Kept on the phone, so they are still there after the app is closed.
     val context = LocalContext.current
     val saved = remember { context.getSharedPreferences("herd", Context.MODE_PRIVATE) }
-    var sex by remember {
-        mutableStateOf(if (saved.getBoolean("female", false)) ExerciseSex.FEMALE else ExerciseSex.MALE)
-    }
+    val sex = ExerciseSex.MALE
     var speed by remember { mutableFloatStateOf(saved.getFloat("speed", 1f)) }
     var favorites by remember { mutableStateOf(saved.getStringSet("favorites", null).orEmpty().toSet()) }
     var programs by remember { mutableStateOf(saved.programs()) }
@@ -108,6 +106,7 @@ private fun Herd(library: ExerciseLibrary) {
     fun train(new: Workout?) {
         workout = new
         saved.save(new)
+        RestTimer.schedule(context, new?.restEnd ?: 0)
     }
     fun start(index: Int) {
         // A workout that is already running is shown, not replaced.
@@ -121,10 +120,6 @@ private fun Herd(library: ExerciseLibrary) {
     fun newStep(id: String) = Step(
         id, List(saved.getInt("sets", 3)) { SetRow(reps = saved.getInt("reps", 10).toString()) }, saved.getInt("rest", 60),
     )
-    fun setSex(new: ExerciseSex) {
-        sex = new
-        saved.edit().putBoolean("female", new == ExerciseSex.FEMALE).apply()
-    }
     LaunchedEffect(removed) {
         if (removed != null) {
             delay(4000)
@@ -158,7 +153,6 @@ private fun Herd(library: ExerciseLibrary) {
             }
             ExerciseScreen(
                 exercise, library, sex, speed,
-                onSex = ::setSex,
                 onSpeed = {
                     speed = it
                     saved.edit().putFloat("speed", it).apply()
@@ -241,7 +235,8 @@ private fun Herd(library: ExerciseLibrary) {
                     programs, exercises, opened, { opened = it }, ::keep, ::start,
                     onPick = { picking = it }, onForm = { open = it }, onPlan = { planning = true }, content, padding,
                 )
-                Tab.SETTINGS -> SettingsScreen(saved, sex, ::setSex, content, padding)
+                Tab.HISTORY -> HistoryScreen(saved, exercises, content, padding)
+                Tab.SETTINGS -> SettingsScreen(saved, content, padding)
             }
             Row(
                 Modifier.align(Alignment.TopCenter).fillMaxWidth().onSizeChanged { top = it.height }
@@ -310,8 +305,12 @@ private fun Herd(library: ExerciseLibrary) {
             onMinimize = { logging = false },
             onDiscard = { train(null); logging = false },
             onFinish = {
+                val records = saved.records(running.record())
                 keep(saved.finish(running, programs))
-                summary = running.report()
+                summary = running.report() + if (records.isEmpty()) "" else "\nNew PR: " +
+                    records.joinToString { id -> exercises.find { it.id == id }?.name ?: id }
+                Health.write(context, running.record())
+                LogWidget.refresh(context)
                 train(null)
                 logging = false
             },
@@ -320,7 +319,7 @@ private fun Herd(library: ExerciseLibrary) {
             workout?.let { now -> train(now.copy(items = now.items + ids.map(::newStep))) }
             extending = false
         }
-        if (planning) PlannerScreen(exercises, sex, ::setSex, { planning = false }) { plan ->
+        if (planning) PlannerScreen(exercises, { planning = false }) { plan ->
             keep(programs + plan)
             planning = false
         }

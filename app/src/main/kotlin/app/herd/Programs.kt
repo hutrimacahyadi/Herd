@@ -31,22 +31,22 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** One set. Kept as typed, so that a field never jumps while the person edits it. */
-data class SetRow(val kg: String = "", val reps: String = "10", val done: Boolean = false)
+data class SetRow(val kg: String = "", val reps: String = "10", val done: Boolean = false, val type: String = "")
 
-data class Step(val id: String, val sets: List<SetRow> = List(3) { SetRow() }, val rest: Int = 60, val note: String = "")
+data class Step(val id: String, val sets: List<SetRow> = List(3) { SetRow() }, val rest: Int = 60, val note: String = "", val mode: String = "")
 data class Program(val name: String, val steps: List<Step> = emptyList())
 
-fun Step.json(): JSONObject = JSONObject().put("id", id).put("rest", rest).put("note", note)
-    .put("sets", JSONArray(sets.map { JSONObject().put("kg", it.kg).put("reps", it.reps).put("done", it.done) }))
+fun Step.json(): JSONObject = JSONObject().put("id", id).put("rest", rest).put("note", note).put("mode", mode)
+    .put("sets", JSONArray(sets.map { JSONObject().put("kg", it.kg).put("reps", it.reps).put("done", it.done).put("t", it.type) }))
 
 fun JSONObject.step(): Step {
     // Programs saved by the previous version hold a number of sets and one number of reps.
     val old = opt("sets") as? Int
     val sets = if (old != null) List(old) { SetRow(reps = optInt("reps", 10).toString()) } else {
         val all = getJSONArray("sets")
-        List(all.length()) { all.getJSONObject(it).run { SetRow(optString("kg"), optString("reps"), optBoolean("done")) } }
+        List(all.length()) { all.getJSONObject(it).run { SetRow(optString("kg"), optString("reps"), optBoolean("done"), optString("t")) } }
     }
-    return Step(getString("id"), sets, optInt("rest", 60), optString("note"))
+    return Step(getString("id"), sets, optInt("rest", 60), optString("note"), optString("mode"))
 }
 
 fun JSONArray.toSteps(): List<Step> = List(length()) { getJSONObject(it).step() }
@@ -146,7 +146,8 @@ fun ProgramsScreen(
                     }
                     if (editing == i) Column(Modifier.padding(12.dp), Arrangement.spacedBy(8.dp)) {
                         fun set(new: Step) = update(program.steps.toMutableList().also { it[i] = new })
-                        SetTable(step.sets, { set(step.copy(sets = it)) })
+                        ModeButton(step) { set(it) }
+                        SetTable(step.sets, { set(step.copy(sets = it)) }, mode = step.mode)
                         Stepper("Rest (seconds)", step.rest, 15, 0) { set(step.copy(rest = it)) }
                         if (exercise != null) Action("Watch form", Modifier.fillMaxWidth()) { onForm(exercise) }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -38,8 +38,7 @@ private fun <T> Segments(options: List<Pair<String, T>>, chosen: T, onChoose: (T
 
 @Composable
 fun SettingsScreen(
-    saved: SharedPreferences, sex: ExerciseSex, onSex: (ExerciseSex) -> Unit,
-    modifier: Modifier, padding: PaddingValues,
+    saved: SharedPreferences, modifier: Modifier, padding: PaddingValues,
 ) {
     val context = LocalContext.current
     var remind by remember { mutableStateOf(saved.getBoolean("remind", false)) }
@@ -83,16 +82,13 @@ fun SettingsScreen(
             }
             if (blocked) Text("Notifications are blocked. Allow them for Herd in Android settings.", color = Coral, fontSize = 13.sp)
         }
+        HealthPanel(saved)
         Panel {
             Heading("Theme")
             Segments(listOf("System" to "system", "Light" to "light", "Dark" to "dark"), Theme) {
                 Theme = it
                 saved.edit().putString("theme", it).apply()
             }
-        }
-        Panel {
-            Heading("Exercise model")
-            Segments(listOf("Male" to ExerciseSex.MALE, "Female" to ExerciseSex.FEMALE), sex, onSex)
         }
         Panel {
             Heading("Defaults for new program exercises")
