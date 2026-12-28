@@ -10,16 +10,29 @@ android {
         applicationId = "app.herd"
         minSdk = 31
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
+        versionName = "1.$versionCode"
+        buildConfigField("String", "UPDATE_REPO", "\"${System.getenv("UPDATE_REPO") ?: ""}\"")
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+    // The key has to stay the same, or Android refuses the update.
+    val keystore = System.getenv("KEYSTORE_FILE")
+    signingConfigs {
+        if (keystore != null) create("herd") {
+            storeFile = file(keystore)
+            storeType = "pkcs12"
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            keyAlias = "herd"
+            keyPassword = System.getenv("KEYSTORE_PASSWORD")
+        }
+    }
     // All exercises, about 300 MB before compression.
     sourceSets["main"].assets.srcDir("../data")
     buildTypes {
-        // Signed with the debug key, so the APK from GitHub can be installed right away.
-        // Use your own key before you publish the app.
-        getByName("release") { signingConfig = signingConfigs.getByName("debug") }
+        getByName("release") { signingConfig = signingConfigs.getByName(if (keystore != null) "herd" else "debug") }
     }
 }
 

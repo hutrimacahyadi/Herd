@@ -41,6 +41,7 @@ class MainActivity : ComponentActivity() {
         val bars = SystemBarStyle.light(TRANSPARENT, TRANSPARENT)
         enableEdgeToEdge(bars, bars)
         val library = ExerciseLibrary(assets)
+        Updater.check()
         setContent { Herd(library) }
     }
 }
@@ -82,6 +83,7 @@ private fun Herd(library: ExerciseLibrary) {
                 Text("Herd", color = Ink, fontSize = 40.sp, fontWeight = FontWeight.Black, letterSpacing = (-1).sp)
                 if (exercises.isNotEmpty()) Text("${shown.size} exercises", color = Quiet, fontSize = 14.sp)
             }
+            UpdateBar()
             // The list sits on a white sheet; search and filters stay within thumb reach below it.
             Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Color.White)) {
                 LazyColumn(state = list, contentPadding = PaddingValues(vertical = 12.dp)) {
