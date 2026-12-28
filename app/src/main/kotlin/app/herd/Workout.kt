@@ -85,9 +85,12 @@ fun SharedPreferences.finish(workout: Workout, programs: List<Program>): List<Pr
         // An exercise removed during the workout was only skipped, so it stays in the program.
         val steps = program.steps.map { step ->
             val at = left.indexOfFirst { it.id == step.id }
-            if (at < 0) step else left.removeAt(at)
+            if (at < 0) step else left.removeAt(at).let { done ->
+                if (done.mode != step.mode) done
+                else done.copy(sets = done.sets.mapIndexed { n, s -> s.copy(reps = (step.sets.getOrNull(n) ?: step.sets.last()).reps) })
+            }
         }
-        program.copy(steps = (steps + left).map { s -> s.copy(sets = s.sets.map { it.copy(done = false) }) })
+        program.copy(steps = (steps + left.filterNot { it.swapped }).map { s -> s.copy(sets = s.sets.map { it.copy(done = false) }) })
     }
 }
 
@@ -102,6 +105,39 @@ fun ModeButton(step: Step, onChange: (Step) -> Unit) {
         // Numbers of one kind mean nothing in another, so they are cleared.
         onChange(step.copy(mode = modes[(at + 1) % 3], sets = step.sets.map { it.copy(kg = "", reps = "", done = false) }))
     }
+}
+
+private fun String.bump(by: Double) = (number() + by).coerceAtLeast(0.0).toString().removeSuffix(".0")
+
+@Composable
+private fun Adjust(label: String, onLess: () -> Unit, onMore: () -> Unit) =
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        Action("−", Modifier.width(72.dp), Style.NEUTRAL, onClick = onLess)
+        Text(label, Modifier.weight(1f), color = Ink, fontSize = 14.sp, textAlign = TextAlign.Center)
+        Action("+", Modifier.width(72.dp), Style.NEUTRAL, onClick = onMore)
+    }
+
+@Composable
+private fun QuickInput(step: Step, onChange: (Step) -> Unit) {
+    val at = step.sets.indexOfFirst { !it.done }
+    if (at < 0) return
+    val row = step.sets[at]
+    fun set(new: SetRow) = onChange(step.copy(sets = step.sets.mapIndexed { i, s -> if (i == at) new else s }))
+    val far = step.mode == "distance"
+    val load = if (far) 0.5 else 2.5
+    val count = if (step.mode == "") 1.0 else 5.0
+    Adjust("Set ${at + 1}: ${row.kg.ifEmpty { "0" }} ${if (far) "km" else "kg"}",
+        { set(row.copy(kg = row.kg.bump(-load))) }, { set(row.copy(kg = row.kg.bump(load))) })
+    Adjust("${row.reps.ifEmpty { "0" }} ${if (step.mode == "") "reps" else "sec"}",
+        { set(row.copy(reps = row.reps.bump(-count))) }, { set(row.copy(reps = row.reps.bump(count))) })
+}
+
+/** Exercises that work the same main muscles, closest first. */
+private fun alternatives(of: Exercise, all: List<Exercise>): List<Exercise> {
+    fun score(e: Exercise) = e.muscles.sumOf { a -> of.muscles.filter { it.name == a.name }.sumOf { (it.share * a.share).toDouble() } }
+    val main = of.muscles.filter { it.share >= 0.75f }.map { it.name }.toSet()
+    return all.filter { e -> e.id != of.id && e.muscles.any { it.share >= 0.75f && it.name in main } }
+        .sortedByDescending(::score).take(12)
 }
 
 @Composable
@@ -179,6 +215,7 @@ fun WorkoutScreen(
     val byId = remember(exercises) { exercises.associateBy { it.id } }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var menu by remember { mutableStateOf<Int?>(null) }
+    var swapping by remember { mutableStateOf<Int?>(null) }
     var resting by remember { mutableStateOf<Int?>(null) }
     var noting by remember { mutableStateOf(setOf<Int>()) }
     var confirmFinish by remember { mutableStateOf(false) }
@@ -250,6 +287,13 @@ fun WorkoutScreen(
                             textStyle = TextStyle(Ink, 14.sp), cursorBrush = SolidColor(Cobalt),
                             decorationBox = { field -> Box { if (step.note.isEmpty()) Text("Note", color = Quiet); field() } },
                         )
+                        val next = remember(step.id) { saved.suggestion(workout.program, step.id) }
+                        if (next != null && step.mode == "") {
+                            val kg = next.toString().removeSuffix(".0")
+                            Action("Target hit last time. Use $kg kg", Modifier.fillMaxWidth()) {
+                                setItem(i, step.copy(sets = step.sets.map { if (it.done || it.type != "") it else it.copy(kg = kg) }))
+                            }
+                        }
                         ModeButton(step) { setItem(i, it) }
                         Text("Tap a set number: W warm-up, D drop, F failure", color = Quiet, fontSize = 11.sp)
                         SetTable(step.sets, { setItem(i, step.copy(sets = it)) }, previous, step.mode) { ticked ->
@@ -258,6 +302,7 @@ fun WorkoutScreen(
                             val new = workout.items.mapIndexed { j, s -> if (i == j) step.copy(sets = ticked) else s }
                             onChange(workout.copy(items = new, restEnd = end))
                         }
+                        QuickInput(step) { setItem(i, it) }
                     }
                 }
                 item {
@@ -289,7 +334,22 @@ fun WorkoutScreen(
         if (chosen != null) Sheet(byId[chosen.id]?.name ?: chosen.id, { menu = null }) {
             if (chosen.sets.size > 1) Choice("Remove last set", false) { setItem(at, chosen.copy(sets = chosen.sets.dropLast(1))); close() }
             if (at > 0) Choice("Move up", false) { setItems(workout.items.toMutableList().also { it.add(at - 1, it.removeAt(at)) }); close() }
+            Choice("Replace exercise", false) { swapping = at; close() }
             Choice("Skip this exercise", false) { setItems(workout.items.filterIndexed { j, _ -> j != at }); close() }
+        }
+        val old = swapping?.let { workout.items.getOrNull(it) }
+        val oldAt = swapping ?: 0
+        val source = old?.let { byId[it.id] }
+        if (old != null && source != null) Sheet("Replace ${source.name}", { swapping = null }) {
+            for (e in alternatives(source, exercises)) Choice(e.name, false) {
+                // Ticked sets stay with the old exercise. Only what is left moves to the new one.
+                val (done, open) = old.sets.partition { it.done }
+                val rows = open.ifEmpty { listOf(old.sets.last()) }.map { it.copy(kg = "", done = false) }
+                val new = Step(e.id, rows, old.rest, mode = old.mode, swapped = true)
+                val kept = if (done.isEmpty()) listOf(new) else listOf(old.copy(sets = done), new)
+                setItems(workout.items.take(oldAt) + kept + workout.items.drop(oldAt + 1))
+                swapping = null
+            }
         }
         val timed = resting?.let { workout.items.getOrNull(it) }
         val timedAt = resting ?: 0

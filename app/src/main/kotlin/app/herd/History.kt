@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,25 +62,97 @@ fun SharedPreferences.records(new: Record): List<String> {
     }.map { it.id }.distinct()
 }
 
+/** Saves an edited history, and makes "previous" in the next workout follow it. */
+fun SharedPreferences.saveHistory(all: List<Record>, touched: Record) {
+    val editor = edit().putString("history", JSONArray(all.map { it.json() }).toString())
+    for (id in touched.items.map { it.id }) {
+        val last = all.flatMap { it.items }.lastOrNull { it.id == id }
+        if (last == null) editor.remove("last:$id")
+        else editor.putString("last:$id", last.sets.joinToString(";") { "${it.kg}|${it.reps}" })
+    }
+    editor.apply()
+}
+
+/** The weight to try next: 2.5 kg more, once every working set of last time reached the planned reps. */
+fun SharedPreferences.suggestion(program: Int, id: String): Double? {
+    val target = programs().getOrNull(program)?.steps?.find { it.id == id }?.sets?.mapNotNull { it.reps.toIntOrNull() }?.maxOrNull() ?: return null
+    val last = history().flatMap { it.items }.lastOrNull { it.id == id && it.mode == "" } ?: return null
+    val working = last.sets.filter { it.type == "" }
+    if (working.isEmpty() || working.any { (it.reps.toIntOrNull() ?: 0) < target }) return null
+    val top = working.maxOf { it.kg.num() }
+    return if (top > 0) top + 2.5 else null
+}
+
+/** Sets per muscle in the last 7 days. A muscle that only helps counts for its share. */
+@Composable
+private fun Muscles(history: List<Record>, exercises: List<Exercise>) {
+    val byId = remember(exercises) { exercises.associateBy { it.id } }
+    val since = System.currentTimeMillis() - 7 * 86400000L
+    val total = Groups.values.flatten().associateWith { 0.0 }.toMutableMap()
+    for (step in history.filter { it.start >= since }.flatMap { it.items }) {
+        val sets = step.sets.count { it.type != "W" }
+        for (m in byId[step.id]?.muscles.orEmpty()) total[m.name]?.let { total[m.name] = it + sets * m.share.toDouble() }
+    }
+    val most = maxOf(total.values.max(), 1.0)
+    Panel {
+        Text("Sets in the last 7 days", color = Quiet, fontSize = 13.sp)
+        for ((name, sets) in total.entries.sortedByDescending { it.value }) Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(name, Modifier.width(96.dp), color = if (sets == 0.0) Coral else Ink, fontSize = 13.sp)
+            Box(Modifier.weight(1f)) { Box(Modifier.fillMaxWidth((sets / most).toFloat()).height(10.dp).background(Cobalt)) }
+            Text("%.1f".format(sets), Modifier.width(44.dp).padding(start = 8.dp), color = Quiet, fontSize = 12.sp)
+        }
+    }
+}
+
 @Composable
 fun HistoryScreen(saved: SharedPreferences, exercises: List<Exercise>, modifier: Modifier, padding: PaddingValues) {
-    val history = remember { saved.history() }
+    var history by remember { mutableStateOf(saved.history()) }
+    var muscles by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<Long?>(null) }
+    var deleting by remember { mutableStateOf<Long?>(null) }
+    val context = LocalContext.current
+    fun store(new: List<Record>, touched: Record) {
+        history = new
+        saved.saveHistory(new, touched)
+        LogWidget.refresh(context)
+    }
     val names = remember(exercises) { exercises.associate { it.id to it.name } }
     var progress by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf<String?>(null) }
     Column(modifier.verticalScroll(rememberScrollState()).padding(padding), Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip("Workouts", !progress, Modifier.weight(1f), Cobalt, Card) { progress = false; open = null }
-            Chip("Progress & PR", progress, Modifier.weight(1f), Cobalt, Card) { progress = true; open = null }
+            Chip("Workouts", !progress && !muscles, Modifier.weight(1f), Cobalt, Card) { progress = false; muscles = false; open = null }
+            Chip("Progress & PR", progress, Modifier.weight(1f), Cobalt, Card) { progress = true; muscles = false; open = null }
+            Chip("Muscles", muscles, Modifier.weight(1f), Cobalt, Card) { muscles = true; progress = false; open = null }
         }
         if (history.isEmpty()) Text("Finish a workout and it shows up here.", color = Quiet)
-        if (!progress) for (r in history.asReversed()) Panel {
+        if (muscles) Muscles(history, exercises)
+        else if (!progress) for (r in history.asReversed()) Panel {
             val key = "${r.start}"
             Column(Modifier.fillMaxWidth().press { open = if (open == key) null else key }) {
                 Text(r.name, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Text("${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(r.start))} · ${(r.end - r.start) / 60000} min · ${r.items.sumOf { it.sets.size }} sets", color = Quiet, fontSize = 13.sp)
             }
-            if (open == key) for (s in r.items) {
+            if (open == key) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Action(if (editing == r.start) "Done" else "Edit", Modifier.weight(1f), Style.NEUTRAL) {
+                        editing = if (editing == r.start) null else r.start
+                    }
+                    Action(if (deleting == r.start) "Tap again" else "Delete", Modifier.weight(1f), Style.DANGER) {
+                        if (deleting == r.start) {
+                            deleting = null
+                            store(history.filter { it.start != r.start }, r)
+                        } else deleting = r.start
+                    }
+                }
+            }
+            if (open == key && editing == r.start) r.items.forEachIndexed { i, s ->
+                Text(names[s.id] ?: s.id, color = Cobalt, fontSize = 14.sp)
+                SetTable(s.sets, { sets ->
+                    val new = r.copy(items = r.items.mapIndexed { j, old -> if (i == j) s.copy(sets = sets) else old })
+                    store(history.map { if (it.start == r.start) new else it }, new)
+                }, mode = s.mode)
+            } else if (open == key) for (s in r.items) {
                 Text(names[s.id] ?: s.id, color = Cobalt, fontSize = 14.sp)
                 Text(s.sets.joinToString("\n") {
                     val value = when (s.mode) {

@@ -1,5 +1,10 @@
 package app.herd
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -11,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.herd.player.Exercise
 
-/** Favorites as a short list, sorted into muscle groups. */
+/** Favorites as cards under muscle group headings, on one 8/12/16 spacing scale. */
 @Composable
 fun FavoritesScreen(
     favorites: List<Exercise>, modifier: Modifier, padding: PaddingValues,
@@ -22,11 +27,11 @@ fun FavoritesScreen(
         favorites.groupBy { e -> Groups.keys.firstOrNull { e.isInGroup(it) } ?: "Other" }
     }
     val group = chosen?.takeIf { it in sections }
-    LazyColumn(modifier, contentPadding = padding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyColumn(modifier, contentPadding = padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (favorites.isEmpty()) item {
-            Column(Modifier.padding(top = 48.dp, start = 12.dp, end = 12.dp), Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 48.dp), Arrangement.spacedBy(16.dp)) {
                 Text("No favorites yet", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("Tap the heart on any exercise to keep it here.", color = Quiet)
+                Text("Tap the heart on any exercise to keep it here.", color = Quiet, fontSize = 15.sp)
                 Action("Browse exercises", Modifier.fillMaxWidth(), Style.PRIMARY, onClick = onBrowse)
             }
         } else if (sections.size > 1) item {
@@ -36,13 +41,26 @@ fun FavoritesScreen(
             val list = sections[name] ?: continue
             if (group != null && group != name) continue
             item(key = "title-$name") {
-                Text("$name (${list.size})", Modifier.padding(start = 4.dp, top = 8.dp), color = Quiet, fontSize = 13.sp)
+                Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 12.dp)) {
+                    Text(name, Modifier.weight(1f), color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text("${list.size}", color = Quiet, fontSize = 13.sp)
+                }
             }
             items(list, key = { it.id }) { e ->
-                Box(Modifier.animateItem()) {
-                    ExerciseRow(e, { onOpen(e) }) {
-                        IconButton(Icon.PLUS, "Add to program", size = 40) { onAdd(e) }
-                        IconButton(Icon.HEART_FULL, "Remove from favorites", tint = Coral, size = 40) { onRemove(e) }
+                Column(
+                    Modifier.animateItem().fillMaxWidth().background(Card, RoundedCornerShape(24.dp)).padding(16.dp),
+                    Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(Modifier.fillMaxWidth().press { onOpen(e) }, Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+                        Picture(e.id, Modifier.size(80.dp).clip(RoundedCornerShape(16.dp)).background(Mist).padding(4.dp))
+                        Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+                            Text(e.name, color = Ink, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text("${e.muscles.maxByOrNull { it.share }?.name ?: ""} · ${e.equipment}", color = Quiet, fontSize = 13.sp)
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Action("Add to program", Modifier.weight(1f)) { onAdd(e) }
+                        IconButton(Icon.HEART_FULL, "Remove from favorites", tint = Coral, size = 48) { onRemove(e) }
                     }
                 }
             }

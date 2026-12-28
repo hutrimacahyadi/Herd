@@ -33,10 +33,10 @@ import org.json.JSONObject
 /** One set. Kept as typed, so that a field never jumps while the person edits it. */
 data class SetRow(val kg: String = "", val reps: String = "10", val done: Boolean = false, val type: String = "")
 
-data class Step(val id: String, val sets: List<SetRow> = List(3) { SetRow() }, val rest: Int = 60, val note: String = "", val mode: String = "")
+data class Step(val id: String, val sets: List<SetRow> = List(3) { SetRow() }, val rest: Int = 60, val note: String = "", val mode: String = "", val swapped: Boolean = false)
 data class Program(val name: String, val steps: List<Step> = emptyList())
 
-fun Step.json(): JSONObject = JSONObject().put("id", id).put("rest", rest).put("note", note).put("mode", mode)
+fun Step.json(): JSONObject = JSONObject().put("id", id).put("rest", rest).put("note", note).put("mode", mode).put("sw", swapped)
     .put("sets", JSONArray(sets.map { JSONObject().put("kg", it.kg).put("reps", it.reps).put("done", it.done).put("t", it.type) }))
 
 fun JSONObject.step(): Step {
@@ -46,7 +46,7 @@ fun JSONObject.step(): Step {
         val all = getJSONArray("sets")
         List(all.length()) { all.getJSONObject(it).run { SetRow(optString("kg"), optString("reps"), optBoolean("done"), optString("t")) } }
     }
-    return Step(getString("id"), sets, optInt("rest", 60), optString("note"), optString("mode"))
+    return Step(getString("id"), sets, optInt("rest", 60), optString("note"), optString("mode"), optBoolean("sw"))
 }
 
 fun JSONArray.toSteps(): List<Step> = List(length()) { getJSONObject(it).step() }
