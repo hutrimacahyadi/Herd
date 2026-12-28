@@ -120,9 +120,9 @@ fun HistoryScreen(saved: SharedPreferences, exercises: List<Exercise>, modifier:
     var progress by remember { mutableStateOf(false) }
     var calendar by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf<String?>(null) }
+    fun show(p: Boolean, m: Boolean, c: Boolean) { progress = p; muscles = m; calendar = c; open = null }
     Column(modifier.verticalScroll(rememberScrollState()).padding(padding), Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            fun show(p: Boolean, m: Boolean, c: Boolean) { progress = p; muscles = m; calendar = c; open = null }
             Chip("Workouts", !progress && !muscles && !calendar, Modifier.weight(1f), Cobalt, Card) { show(false, false, false) }
             Chip("Calendar", calendar, Modifier.weight(1f), Cobalt, Card) { show(false, false, true) }
         }
