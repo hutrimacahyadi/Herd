@@ -18,7 +18,8 @@ object Updater {
         private set
     private var apk by mutableStateOf<String?>(null)
     val available get() = apk != null
-    private var busy = false
+    private var busy by mutableStateOf(false)
+    val working get() = busy
     private val scope = CoroutineScope(Dispatchers.IO)
 
     fun check() = work("Checking", "Retry check") {

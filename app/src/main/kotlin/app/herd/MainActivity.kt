@@ -27,13 +27,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -88,7 +88,7 @@ private fun Herd(library: ExerciseLibrary) {
     var summary by remember { mutableStateOf<String?>(null) }
     var opened by remember { mutableStateOf<Int?>(null) }
     var picking by remember { mutableStateOf<Int?>(null) }
-    var sheet by remember { mutableStateOf<String?>(null) }
+    var sheet by remember { mutableStateOf(false) }
     var removed by remember { mutableStateOf<Exercise?>(null) }
     // Kept on the phone, so they are still there after the app is closed.
     val context = LocalContext.current
@@ -184,7 +184,7 @@ private fun Herd(library: ExerciseLibrary) {
             when (tab) {
                 Tab.EXERCISES -> LazyVerticalGrid(
                     GridCells.Adaptive(156.dp), content, state = list, contentPadding = padding,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     // The filters scroll away with the list, which leaves room for the cards.
                     item(span = { GridItemSpan(maxLineSpan) }) {
@@ -193,14 +193,18 @@ private fun Herd(library: ExerciseLibrary) {
                                 group = it
                                 part = null
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                if (group != null) DropChip(part ?: "All ${group?.lowercase()}", part != null) { sheet = "part" }
-                                DropChip(gear ?: "Equipment", gear != null) { sheet = "gear" }
-                                Text("${shown.size} results", Modifier.weight(1f), color = Quiet, fontSize = 13.sp, textAlign = TextAlign.End)
+                            // A line about the filters only when some are on.
+                            val on = listOfNotNull(part, gear)
+                            if (on.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("${on.joinToString(", ")} · ${shown.size} results", Modifier.weight(1f), color = Quiet, fontSize = 13.sp)
+                                Action("Reset", style = Style.NEUTRAL) {
+                                    part = null
+                                    gear = null
+                                }
                             }
                             if (shown.isEmpty()) {
                                 Text(if (exercises.isEmpty()) "Loading exercises" else "No match. Try another search or filter.", color = Quiet)
-                                if (exercises.isNotEmpty()) Chip("Clear filters", false, idle = Card) {
+                                if (exercises.isNotEmpty()) Action("Clear filters") {
                                     search = ""
                                     group = null
                                     part = null
@@ -210,7 +214,7 @@ private fun Herd(library: ExerciseLibrary) {
                         }
                     }
                     gridItems(shown, key = { it.id }) { item ->
-                        Column(Modifier.animateItem().press { open = item }.clip(RoundedCornerShape(22.dp)).background(Card).padding(10.dp)) {
+                        Column(Modifier.animateItem().press { open = item }.clip(RoundedCornerShape(22.dp)).background(Card).padding(12.dp)) {
                             Box {
                                 Picture(item.id, Modifier.fillMaxWidth().aspectRatio(1f))
                                 val liked = item.id in favorites
@@ -246,8 +250,14 @@ private fun Herd(library: ExerciseLibrary) {
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (tab == Tab.EXERCISES) SearchField(search, Modifier.weight(1f)) { search = it }
-                else Text(tab.label, Modifier.heightIn(min = 52.dp).wrapContentHeight(), color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Black)
+                if (tab == Tab.EXERCISES) {
+                    SearchField(search, Modifier.weight(1f)) { search = it }
+                    Spacer(Modifier.width(8.dp))
+                    Box {
+                        val active = part != null || gear != null
+                        IconButton(Icon.FILTER, "Filters", if (active) Cobalt else Card, if (active) Color.White else Ink) { sheet = true }
+                    }
+                } else Text(tab.label, Modifier.heightIn(min = 52.dp).wrapContentHeight(), color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Black)
             }
             // The floating navigation pill, with the messages that sit above it.
             Column(
@@ -262,30 +272,34 @@ private fun Herd(library: ExerciseLibrary) {
                         removed = null
                     }
                 }
-                if (workout != null) Chip("Workout running. Tap to resume", true, Modifier.fillMaxWidth(), Cobalt) {
+                if (workout != null) Action("Workout running. Tap to resume", Modifier.fillMaxWidth(), Style.PRIMARY) {
                     logging = true
                 }
                 Box(Modifier.fillMaxWidth().glass(behind, CircleShape)) {
                     NavItems(tab, Updater.available) { tab = it }
                 }
             }
-            sheet?.let { which ->
-                BackHandler { sheet = null }
-                val chosen = group
-                if (which == "part" && chosen != null) Sheet("Muscle", { sheet = null }) {
-                    Choice("All ${chosen.lowercase()}", part == null) { part = null; sheet = null }
-                    for (name in partsOf(chosen)) {
-                        val count = exercises.count { it.isIn(name) && (gear == null || it.equipment == gear) }
-                        if (count > 0) Choice(name, part == name, "$count") { part = name; sheet = null }
+            if (sheet) {
+                BackHandler { sheet = false }
+                // Stays open, so both filters can be set in one visit.
+                Sheet("Filters", { sheet = false }) {
+                    group?.let { chosen ->
+                        Text("Muscle", color = Quiet, fontSize = 13.sp)
+                        Choice("All ${chosen.lowercase()}", part == null) { part = null }
+                        for (name in partsOf(chosen)) {
+                            val count = exercises.count { it.isIn(name) && (gear == null || it.equipment == gear) }
+                            if (count > 0) Choice(name, part == name, "$count") { part = name }
+                        }
                     }
-                } else Sheet("Equipment", { sheet = null }) {
-                    Choice("Any equipment", gear == null) { gear = null; sheet = null }
+                    Text("Equipment", Modifier.padding(top = 8.dp), color = Quiet, fontSize = 13.sp)
+                    Choice("Any equipment", gear == null) { gear = null }
                     for (name in Equipment) {
                         val count = exercises.count { e ->
                             e.equipment == name && (part?.let { e.isIn(it) } ?: group?.let { e.isInGroup(it) } ?: true)
                         }
-                        if (count > 0) Choice(name, gear == name, "$count") { gear = name; sheet = null }
+                        if (count > 0) Choice(name, gear == name, "$count") { gear = name }
                     }
+                    Action("Show ${shown.size} exercises", Modifier.fillMaxWidth().padding(top = 8.dp), Style.PRIMARY) { sheet = false }
                 }
             }
         }
@@ -315,7 +329,7 @@ private fun Herd(library: ExerciseLibrary) {
             BackHandler { adding = null }
             Column(
                 Modifier.fillMaxSize().background(Mist).pointerInput(Unit) {}.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(12.dp),
-                Arrangement.spacedBy(10.dp),
+                Arrangement.spacedBy(8.dp),
             ) {
                 Text("Add ${exercise.name} to", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 programs.forEachIndexed { i, program ->
@@ -330,7 +344,7 @@ private fun Herd(library: ExerciseLibrary) {
                     Toast.makeText(context, "Added to $it", Toast.LENGTH_SHORT).show()
                     adding = null
                 }
-                Chip("Cancel", false) { adding = null }
+                Action("Cancel", Modifier.fillMaxWidth(), Style.NEUTRAL) { adding = null }
             }
         }
         picking?.let { index ->

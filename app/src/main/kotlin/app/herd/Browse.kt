@@ -47,32 +47,19 @@ fun SearchField(value: String, modifier: Modifier = Modifier, fill: Color = Glas
 /** One slim row of muscle groups. Tapping the chosen one again shows everything. */
 @Composable
 fun GroupRow(chosen: String?, groups: Collection<String> = Groups.keys, onChoose: (String?) -> Unit) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
         for (name in groups) {
             val active = chosen == name
             Row(
                 Modifier.press { onChoose(if (active) null else name) }.clip(CircleShape)
                     .background(if (active) Cobalt else Card).semantics { selected = active }
-                    .height(44.dp).padding(start = 6.dp, end = 14.dp),
-                Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
+                    .height(44.dp).padding(start = 8.dp, end = 16.dp),
+                Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
             ) {
                 Picture("group-$name", Modifier.size(34.dp))
                 Text(name, color = if (active) Color.White else Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             }
         }
-    }
-}
-
-/** Shows the current choice and opens a list of the others. */
-@Composable
-fun DropChip(text: String, active: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Row(
-        modifier.press(onClick).clip(CircleShape).background(Card)
-            .border(1.5.dp, if (active) Cobalt else Card, CircleShape).height(40.dp).padding(start = 14.dp, end = 10.dp),
-        Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
-    ) {
-        Text(text, color = if (active) Cobalt else Ink, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Glyph(Icon.DOWN, if (active) Cobalt else Quiet, 16)
     }
 }
 
@@ -91,7 +78,7 @@ fun Sheet(title: String, onClose: () -> Unit, content: @Composable ColumnScope.(
                 .clickable(remember { MutableInteractionSource() }, null) {}
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
                 .padding(16.dp),
-            Arrangement.spacedBy(6.dp),
+            Arrangement.spacedBy(8.dp),
         ) {
             Text(title, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(4.dp), content = content)
@@ -103,8 +90,8 @@ fun Sheet(title: String, onClose: () -> Unit, content: @Composable ColumnScope.(
 fun Choice(text: String, chosen: Boolean, detail: String = "", onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().press(onClick).clip(RoundedCornerShape(16.dp)).background(if (chosen) Mist else Card)
-            .semantics { selected = chosen }.heightIn(min = 48.dp).padding(horizontal = 14.dp),
-        Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
+            .semantics { selected = chosen }.heightIn(min = 48.dp).padding(horizontal = 12.dp),
+        Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
     ) {
         Text(text, Modifier.weight(1f), color = Ink, fontSize = 15.sp)
         Text(detail, color = Quiet, fontSize = 13.sp)
@@ -117,7 +104,7 @@ fun Choice(text: String, chosen: Boolean, detail: String = "", onClick: () -> Un
 fun ExerciseRow(exercise: Exercise, onClick: () -> Unit, end: @Composable RowScope.() -> Unit) {
     Row(
         Modifier.fillMaxWidth().press(onClick).clip(RoundedCornerShape(20.dp)).background(Card).padding(8.dp),
-        Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
+        Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
     ) {
         Picture(exercise.id, Modifier.size(64.dp))
         Column(Modifier.weight(1f)) {

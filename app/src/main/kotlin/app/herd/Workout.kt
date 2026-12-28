@@ -150,7 +150,7 @@ fun SetTable(sets: List<SetRow>, onChange: (List<SetRow>) -> Unit, previous: Lis
             }
         }
         // A new set starts with the weight and reps of the one before it.
-        Chip("+ Add set", false, Modifier.fillMaxWidth()) { onChange(sets + (sets.lastOrNull()?.copy(done = false) ?: SetRow())) }
+        Action("+ Add set", Modifier.fillMaxWidth()) { onChange(sets + (sets.lastOrNull()?.copy(done = false) ?: SetRow())) }
     }
 }
 
@@ -201,15 +201,15 @@ fun WorkoutScreen(
 
     Box(Modifier.fillMaxSize().background(Mist).pointerInput(Unit) {}) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Row(Modifier.padding(12.dp, 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            Row(Modifier.padding(12.dp, 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 IconButton(Icon.DOWN, "Minimize", Card, onClick = onMinimize)
                 Text(workout.name, Modifier.weight(1f), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 IconButton(Icon.CLOCK, "Start rest timer", Card) { rest(saved.getInt("rest", 60)) }
-                Chip(if (confirmFinish) "Nothing ticked. Finish?" else "Finish", true, color = Cobalt) {
+                Action(if (confirmFinish) "Nothing ticked. Finish?" else "Finish", style = if (workout.sets > 0) Style.PRIMARY else Style.SECONDARY) {
                     if (workout.sets > 0 || confirmFinish) onFinish() else confirmFinish = true
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(20.dp, 6.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 8.dp)) {
                 for ((label, value) in listOf(
                     "Duration" to duration(workout.start, now),
                     "Volume" to "${workout.volume.toLong()} kg",
@@ -219,7 +219,7 @@ fun WorkoutScreen(
                     Text(value, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
-            LazyColumn(Modifier.weight(1f), list, PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            LazyColumn(Modifier.weight(1f), list, PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 itemsIndexed(workout.items) { i, step ->
                     val exercise = byId[step.id]
                     val previous = remember(step.id) {
@@ -232,7 +232,7 @@ fun WorkoutScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Row(
                                 Modifier.weight(1f).press { exercise?.let(onForm) },
-                                Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
+                                Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
                             ) {
                                 Picture(step.id, Modifier.size(52.dp).clip(CircleShape).background(Mist))
                                 Text(exercise?.name ?: step.id, color = Cobalt, fontSize = 16.sp, fontWeight = FontWeight.Bold)
@@ -240,8 +240,8 @@ fun WorkoutScreen(
                             IconButton(Icon.MORE, "Exercise options", Card, size = 40) { menu = i }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Chip("Rest: ${if (step.rest == 0) "off" else "${step.rest}s"}", false) { resting = i }
-                            Chip("Note", false) { noting = if (i in noting) noting - i else noting + i }
+                            Action("Rest: ${if (step.rest == 0) "off" else "${step.rest}s"}", style = Style.NEUTRAL) { resting = i }
+                            Action("Note", style = Style.NEUTRAL) { noting = if (i in noting) noting - i else noting + i }
                         }
                         if (i in noting || step.note.isNotEmpty()) BasicTextField(
                             step.note, { setItem(i, step.copy(note = it)) },
@@ -259,8 +259,8 @@ fun WorkoutScreen(
                 }
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Chip("+ Add exercise", false, Modifier.fillMaxWidth(), idle = Card, onClick = onAddExercise)
-                        Chip(if (confirmDiscard) "Tap again to discard" else "Discard workout", confirmDiscard, Modifier.fillMaxWidth(), Coral) {
+                        Action("+ Add exercise", Modifier.fillMaxWidth(), onClick = onAddExercise)
+                        Action(if (confirmDiscard) "Tap again to discard" else "Discard workout", Modifier.fillMaxWidth(), Style.DANGER) {
                             if (confirmDiscard) onDiscard() else confirmDiscard = true
                         }
                     }
@@ -272,9 +272,9 @@ fun WorkoutScreen(
                 Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
             ) {
                 Text("Rest ${left}s", Modifier.weight(1f).padding(start = 12.dp), Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Chip("−15", false) { onChange(workout.copy(restEnd = workout.restEnd - 15000)) }
-                Chip("+15", false) { onChange(workout.copy(restEnd = workout.restEnd + 15000)) }
-                Chip("Skip", true, color = Cobalt) { onChange(workout.copy(restEnd = 0)) }
+                Action("−15", style = Style.NEUTRAL) { onChange(workout.copy(restEnd = workout.restEnd - 15000)) }
+                Action("+15", style = Style.NEUTRAL) { onChange(workout.copy(restEnd = workout.restEnd + 15000)) }
+                Action("Skip", style = Style.PRIMARY) { onChange(workout.copy(restEnd = 0)) }
             }
         }
         val chosen = menu?.let { workout.items.getOrNull(it) }

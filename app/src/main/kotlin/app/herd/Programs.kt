@@ -18,6 +18,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -69,7 +73,7 @@ private fun Program.summary() =
 @Composable
 fun Panel(content: @Composable ColumnScope.() -> Unit) = Column(
     Modifier.fillMaxWidth().background(Card, RoundedCornerShape(22.dp)).padding(16.dp),
-    Arrangement.spacedBy(10.dp), content = content,
+    Arrangement.spacedBy(8.dp), content = content,
 )
 
 @Composable
@@ -77,24 +81,36 @@ private fun Title(text: String) = Text(text, color = Ink, fontSize = 20.sp, font
 
 @Composable
 fun Stepper(label: String, value: Int, by: Int, min: Int, onChange: (Int) -> Unit) =
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), Ink)
-        Chip("−", false) { onChange((value - by).coerceAtLeast(min)) }
-        Text("$value", Modifier.widthIn(min = 44.dp).padding(horizontal = 8.dp), Ink, fontWeight = FontWeight.Bold)
-        Chip("+", false) { onChange(value + by) }
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), color = Ink, fontSize = 15.sp)
+        Row(Modifier.background(Mist, CircleShape).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            StepButton(Icon.MINUS, "Less $label", value > min) { onChange((value - by).coerceAtLeast(min)) }
+            Text("$value", Modifier.width(56.dp), color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            StepButton(Icon.PLUS, "More $label", true) { onChange(value + by) }
+        }
     }
+
+@Composable
+private fun StepButton(icon: Icon, label: String, enabled: Boolean, onClick: () -> Unit) = Box(
+    Modifier.size(40.dp).then(if (enabled) Modifier.press(onClick) else Modifier.semantics { disabled() })
+        .clip(CircleShape).background(Card).semantics { contentDescription = label },
+    Alignment.Center,
+) {
+    Glyph(icon, if (enabled) Accent else Ink.copy(alpha = 0.3f), 18)
+}
 
 @Composable
 fun NewProgram(onCreate: (String) -> Unit) {
     var name by remember { mutableStateOf("") }
     Panel {
         BasicTextField(
-            name, { name = it }, Modifier.fillMaxWidth().background(Mist, RoundedCornerShape(14.dp)).padding(14.dp),
+            name, { name = it }, Modifier.fillMaxWidth().background(Mist, RoundedCornerShape(12.dp)).padding(16.dp),
             textStyle = TextStyle(Ink, 16.sp), singleLine = true, cursorBrush = SolidColor(Cobalt),
             decorationBox = { field -> Box { if (name.isEmpty()) Text("Program name, e.g. Push Day", color = Quiet); field() } },
         )
-        Chip("Create program", name.isNotBlank(), Modifier.fillMaxWidth(), Cobalt) {
-            if (name.isNotBlank()) { onCreate(name.trim()); name = "" }
+        Action("Create program", Modifier.fillMaxWidth(), Style.PRIMARY, name.isNotBlank()) {
+            onCreate(name.trim())
+            name = ""
         }
     }
 }
@@ -111,14 +127,14 @@ fun ProgramsScreen(
     BackHandler(opened != null) { onOpened(null) }
     Column(
         modifier.verticalScroll(rememberScrollState()).padding(padding),
-        Arrangement.spacedBy(10.dp),
+        Arrangement.spacedBy(8.dp),
     ) {
         if (program != null) {
             val index = opened!!
             var editing by remember(index) { mutableStateOf<Int?>(null) }
             var deleting by remember(index) { mutableStateOf(false) }
             fun update(steps: List<Step>) = onChange(programs.mapIndexed { i, p -> if (i == index) p.copy(steps = steps) else p })
-            Chip("‹ All programs", false, idle = Card) { onOpened(null) }
+            Action("‹ All programs", style = Style.NEUTRAL) { onOpened(null) }
             Title(program.name)
             Text(program.summary(), color = Quiet, fontSize = 13.sp)
             program.steps.forEachIndexed { i, step ->
@@ -132,13 +148,13 @@ fun ProgramsScreen(
                         fun set(new: Step) = update(program.steps.toMutableList().also { it[i] = new })
                         SetTable(step.sets, { set(step.copy(sets = it)) })
                         Stepper("Rest (seconds)", step.rest, 15, 0) { set(step.copy(rest = it)) }
-                        if (exercise != null) Chip("Watch form", false, Modifier.fillMaxWidth()) { onForm(exercise) }
+                        if (exercise != null) Action("Watch form", Modifier.fillMaxWidth()) { onForm(exercise) }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (i > 0) Chip("Move up", false, Modifier.weight(1f)) {
+                            Action("Move up", Modifier.weight(1f), Style.NEUTRAL, i > 0) {
                                 update(program.steps.toMutableList().also { it.add(i - 1, it.removeAt(i)) })
                                 editing = i - 1
                             }
-                            Chip("Remove", false, Modifier.weight(1f)) {
+                            Action("Remove", Modifier.weight(1f), Style.DANGER) {
                                 update(program.steps.filterIndexed { j, _ -> j != i })
                                 editing = null
                             }
@@ -146,10 +162,10 @@ fun ProgramsScreen(
                     }
                 }
             }
-            Chip("+ Add exercises", program.steps.isEmpty(), Modifier.fillMaxWidth(), Cobalt, Card) { onPick(index) }
-            if (program.steps.isNotEmpty()) Chip("Start workout", true, Modifier.fillMaxWidth(), Cobalt) { onStart(index) }
+            Action("+ Add exercises", Modifier.fillMaxWidth(), if (program.steps.isEmpty()) Style.PRIMARY else Style.SECONDARY) { onPick(index) }
+            if (program.steps.isNotEmpty()) Action("Start workout", Modifier.fillMaxWidth(), Style.PRIMARY) { onStart(index) }
             // Deleting takes two taps.
-            Chip(if (deleting) "Tap again to delete" else "Delete program", deleting, Modifier.fillMaxWidth(), Coral) {
+            Action(if (deleting) "Tap again to delete" else "Delete program", Modifier.fillMaxWidth(), Style.DANGER) {
                 if (deleting) {
                     onOpened(null)
                     onChange(programs.filterIndexed { i, _ -> i != index })
@@ -157,7 +173,7 @@ fun ProgramsScreen(
             }
         } else {
             var creating by remember { mutableStateOf(false) }
-            Chip("Suggest a program for me", true, Modifier.fillMaxWidth(), Cobalt, onClick = onPlan)
+            Action("Suggest a program for me", Modifier.fillMaxWidth(), Style.PRIMARY, onClick = onPlan)
             programs.forEachIndexed { i, p ->
                 Panel {
                     Row(Modifier.fillMaxWidth().press { onOpened(i) }, verticalAlignment = Alignment.CenterVertically) {
@@ -168,18 +184,18 @@ fun ProgramsScreen(
                         Glyph(Icon.RIGHT, Quiet)
                     }
                     if (p.steps.isNotEmpty()) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             for (step in p.steps.take(5)) Picture(step.id, Modifier.size(48.dp).clip(CircleShape).background(Mist))
                         }
-                        Chip("Start workout", false, Modifier.fillMaxWidth()) { onStart(i) }
-                    } else Chip("+ Add exercises", false, Modifier.fillMaxWidth()) { onOpened(i); onPick(i) }
+                        Action("Start workout", Modifier.fillMaxWidth()) { onStart(i) }
+                    } else Action("+ Add exercises", Modifier.fillMaxWidth()) { onOpened(i); onPick(i) }
                 }
             }
             if (creating) NewProgram {
                 creating = false
                 onChange(programs + Program(it))
                 onOpened(programs.size)
-            } else Chip("+ New empty program", false, Modifier.fillMaxWidth(), idle = Card) { creating = true }
+            } else Action("+ New empty program", Modifier.fillMaxWidth(), Style.NEUTRAL) { creating = true }
         }
     }
 }
@@ -210,9 +226,9 @@ fun ExercisePicker(exercises: List<Exercise>, title: String, onClose: () -> Unit
                 }
             }
         }
-        Chip(
+        Action(
             if (picked.isEmpty()) "Choose exercises" else "Add ${picked.size} exercises",
-            picked.isNotEmpty(), Modifier.fillMaxWidth(), Cobalt, Card,
-        ) { if (picked.isNotEmpty()) onAdd(picked) }
+            Modifier.fillMaxWidth(), Style.PRIMARY, picked.isNotEmpty(),
+        ) { onAdd(picked) }
     }
 }

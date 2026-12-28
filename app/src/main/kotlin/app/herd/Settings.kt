@@ -8,8 +8,10 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -29,7 +31,7 @@ private fun Heading(text: String) = Text(text, color = Ink, fontSize = 17.sp, fo
 
 @Composable
 private fun <T> Segments(options: List<Pair<String, T>>, chosen: T, onChoose: (T) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.background(Mist, CircleShape).padding(4.dp), Arrangement.spacedBy(4.dp)) {
         for ((label, value) in options) Chip(label, value == chosen, Modifier.weight(1f), Cobalt) { onChoose(value) }
     }
 }
@@ -58,11 +60,11 @@ fun SettingsScreen(
     }
     fun keep(key: String, value: Int) = saved.edit().putInt(key, value).apply()
 
-    Column(modifier.verticalScroll(rememberScrollState()).padding(padding), Arrangement.spacedBy(10.dp)) {
+    Column(modifier.verticalScroll(rememberScrollState()).padding(padding), Arrangement.spacedBy(8.dp)) {
         Panel {
             Heading("App update")
             Text("Installed version ${BuildConfig.VERSION_NAME}", color = Quiet, fontSize = 13.sp)
-            Chip(Updater.label, Updater.available, Modifier.fillMaxWidth(), Cobalt) { Updater.tap(context) }
+            Action(Updater.label, Modifier.fillMaxWidth(), if (Updater.available) Style.PRIMARY else Style.SECONDARY, !Updater.working) { Updater.tap(context) }
         }
         Panel {
             Heading("Notifications")
@@ -72,7 +74,7 @@ fun SettingsScreen(
                     context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 if (needs) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else { blocked = false; setRemind(on) }
             }
-            if (remind) Chip("Remind me at %02d:%02d".format(at / 60, at % 60), false, Modifier.fillMaxWidth()) {
+            if (remind) Action("Remind me at %02d:%02d".format(at / 60, at % 60), Modifier.fillMaxWidth()) {
                 pickTime(context, at) {
                     at = it
                     keep("remindAt", it)

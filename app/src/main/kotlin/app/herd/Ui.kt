@@ -26,6 +26,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -45,6 +46,47 @@ val Cobalt = Color(0xff2f5bea)
 val Coral = Color(0xffd93a30)
 val Mint = Color(0xff0b7a5a)
 
+/** Blue that stays readable as text on both themes. */
+val Accent get() = Color(if (Dark) 0xffa9bcff else 0xff2449c4)
+val Danger get() = Color(if (Dark) 0xffff8a80 else 0xffb3261e)
+
+/**
+ * PRIMARY is the one main action of a screen, SECONDARY a helpful one, NEUTRAL everything
+ * else (back, cancel), and DANGER one that removes something.
+ */
+enum class Style { PRIMARY, SECONDARY, NEUTRAL, DANGER }
+
+@Composable
+fun Action(
+    text: String, modifier: Modifier = Modifier, style: Style = Style.SECONDARY,
+    enabled: Boolean = true, onClick: () -> Unit,
+) {
+    val fill = when {
+        !enabled -> Ink.copy(alpha = 0.06f)
+        style == Style.PRIMARY -> Cobalt
+        style == Style.SECONDARY -> Cobalt.copy(alpha = if (Dark) 0.24f else 0.12f)
+        style == Style.DANGER -> Coral.copy(alpha = if (Dark) 0.18f else 0.10f)
+        else -> Color.Transparent
+    }
+    val content = when {
+        !enabled -> Ink.copy(alpha = 0.38f)
+        style == Style.PRIMARY -> Color.White
+        style == Style.SECONDARY -> Accent
+        style == Style.DANGER -> Danger
+        else -> Ink
+    }
+    val edge = if (style == Style.NEUTRAL && enabled) Ink.copy(alpha = 0.22f) else Color.Transparent
+    Box(
+        modifier.then(if (enabled) Modifier.press(onClick) else Modifier.semantics { disabled() })
+            .clip(CircleShape).background(fill).border(1.dp, edge, CircleShape)
+            .heightIn(min = 48.dp).padding(horizontal = 16.dp),
+        Alignment.Center,
+    ) {
+        Text(text, color = content, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+/** A choice that is on or off, such as a tab of a segmented control. */
 @Composable
 fun Chip(text: String, active: Boolean, modifier: Modifier = Modifier, color: Color = Ink, idle: Color = Mist, onClick: () -> Unit) {
     Box(
@@ -57,7 +99,7 @@ fun Chip(text: String, active: Boolean, modifier: Modifier = Modifier, color: Co
 }
 
 enum class Icon { BACK, PREVIOUS, NEXT, PLAY, PAUSE, MALE, FEMALE, BODY, WARNING, HEART, HEART_FULL, CLOSE, PLUS,
-    DUMBBELL, CALENDAR, GEAR, DOWN, UP, RIGHT, CHECK, CLOCK, MORE }
+    DUMBBELL, CALENDAR, GEAR, DOWN, UP, RIGHT, CHECK, CLOCK, MORE, MINUS, FILTER }
 
 @Composable
 fun IconButton(icon: Icon, label: String, fill: Color = Mist, tint: Color = Ink, size: Int = 52, onClick: () -> Unit) {
@@ -113,6 +155,8 @@ fun Glyph(icon: Icon, tint: Color, size: Int = 20) {
                 Icon.CHECK -> { line(4f, 10.5f, 8f, 14.5f); line(8f, 14.5f, 16f, 6f) }
                 Icon.CLOCK -> { ring(10f, 10f, 7.5f); line(10f, 10f, 10f, 6f); line(10f, 10f, 13f, 12f) }
                 Icon.MORE -> { line(10f, 4f, 10f, 4f); line(10f, 10f, 10f, 10f); line(10f, 16f, 10f, 16f) }
+                Icon.MINUS -> line(4f, 10f, 16f, 10f)
+                Icon.FILTER -> { line(3f, 5f, 17f, 5f); line(5.5f, 10f, 14.5f, 10f); line(8f, 15f, 12f, 15f) }
                 Icon.PLUS -> { line(10f, 4f, 10f, 16f); line(4f, 10f, 16f, 10f) }
                 Icon.CLOSE -> { line(5f, 5f, 15f, 15f); line(15f, 5f, 5f, 15f) }
                 Icon.MALE -> { ring(8f, 12f, 5f); line(12f, 8f, 17f, 3f); line(12f, 3f, 17f, 3f); line(17f, 3f, 17f, 8f) }

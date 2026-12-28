@@ -123,7 +123,7 @@ private fun plan(
 
 @Composable
 private fun Options(label: String, options: Collection<String>, chosen: String, onChoose: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(label, color = Quiet, fontSize = 13.sp)
         Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
             for (name in options) Chip(name, name == chosen, color = Cobalt, idle = Card) { onChoose(name) }
@@ -147,7 +147,7 @@ fun PlannerScreen(
     }
     val names = remember(exercises) { exercises.associate { it.id to it.name } }
     BackHandler(onBack = onClose)
-    Column(Modifier.fillMaxSize().background(Mist).pointerInput(Unit) {}.safeDrawingPadding().padding(12.dp), Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxSize().background(Mist).pointerInput(Unit) {}.safeDrawingPadding().padding(12.dp), Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Suggest a program", Modifier.weight(1f), color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             IconButton(Icon.CLOSE, "Close", Card, size = 44, onClick = onClose)
@@ -171,9 +171,9 @@ fun PlannerScreen(
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip("Shuffle", false, Modifier.weight(1f), idle = Card) { shift++ }
-            Chip("Save ${week.size} programs", true, Modifier.weight(1.6f), Cobalt) {
-                if (exercises.isNotEmpty()) onSave(week)
+            Action("Shuffle", Modifier.weight(1f)) { shift++ }
+            Action("Save ${week.size} programs", Modifier.weight(1.6f), Style.PRIMARY, exercises.isNotEmpty()) {
+                onSave(week)
             }
         }
     }

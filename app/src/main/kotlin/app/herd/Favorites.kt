@@ -27,7 +27,7 @@ fun FavoritesScreen(
             Column(Modifier.padding(top = 48.dp, start = 12.dp, end = 12.dp), Arrangement.spacedBy(12.dp)) {
                 Text("No favorites yet", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Text("Tap the heart on any exercise to keep it here.", color = Quiet)
-                Chip("Browse exercises", true, Modifier.fillMaxWidth(), Cobalt, onClick = onBrowse)
+                Action("Browse exercises", Modifier.fillMaxWidth(), Style.PRIMARY, onClick = onBrowse)
             }
         } else if (sections.size > 1) item {
             GroupRow(group, Groups.keys.filter { it in sections }) { chosen = it }
