@@ -23,7 +23,7 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 
@@ -39,12 +39,12 @@ fun Modifier.glassSource(layer: GraphicsLayer, back: Color) = drawWithContent {
     drawLayer(layer)
 }
 
-/** Frosted glass over [behind], which has to start at the top left of the same parent. */
+/** Frosted glass over [behind], which has to start at the top left of the screen. */
 @Composable
 fun Modifier.glass(behind: GraphicsLayer, shape: Shape): Modifier {
     val blur = rememberGraphicsLayer()
     var at by remember { mutableStateOf(Offset.Zero) }
-    return onPlaced { at = it.positionInParent() }.clip(shape).drawWithContent {
+    return onPlaced { at = it.positionInRoot() }.clip(shape).drawWithContent {
         blur.renderEffect = BlurEffect(24.dp.toPx(), 24.dp.toPx(), TileMode.Clamp)
         blur.record { translate(-at.x, -at.y) { drawLayer(behind) } }
         drawLayer(blur)

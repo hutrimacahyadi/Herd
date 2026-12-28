@@ -3,20 +3,17 @@ package app.herd
 import android.content.Context
 import android.graphics.Color.TRANSPARENT
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -24,21 +21,18 @@ import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -46,6 +40,7 @@ import app.herd.player.Exercise
 import app.herd.player.ExerciseLibrary
 import app.herd.player.ExerciseSex
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
@@ -55,8 +50,20 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(bars, bars)
         val library = ExerciseLibrary(assets)
         Updater.check()
+        val saved = getSharedPreferences("herd", Context.MODE_PRIVATE)
+        Theme = saved.getString("theme", "system") ?: "system"
+        Reminder.schedule(this)
         setContent {
-            Dark = isSystemInDarkTheme()
+            Dark = when (Theme) {
+                "light" -> false
+                "dark" -> true
+                else -> isSystemInDarkTheme()
+            }
+            // The status bar icons follow the theme of the app, not only that of the phone.
+            LaunchedEffect(Dark) {
+                val style = SystemBarStyle.auto(TRANSPARENT, TRANSPARENT) { Dark }
+                enableEdgeToEdge(style, style)
+            }
             Herd(library)
         }
     }
@@ -72,9 +79,13 @@ private fun Herd(library: ExerciseLibrary) {
     var group by remember { mutableStateOf<String?>(null) }
     var part by remember { mutableStateOf<String?>(null) }
     var gear by remember { mutableStateOf<String?>(null) }
-    var tab by remember { mutableStateOf("Exercises") }
+    var tab by remember { mutableStateOf(Tab.EXERCISES) }
     var adding by remember { mutableStateOf<Exercise?>(null) }
     var workout by remember { mutableStateOf<Workout?>(null) }
+    var opened by remember { mutableStateOf<Int?>(null) }
+    var picking by remember { mutableStateOf<Int?>(null) }
+    var sheet by remember { mutableStateOf<String?>(null) }
+    var removed by remember { mutableStateOf<Exercise?>(null) }
     // Kept on the phone, so they are still there after the app is closed.
     val context = LocalContext.current
     val saved = remember { context.getSharedPreferences("herd", Context.MODE_PRIVATE) }
@@ -92,29 +103,45 @@ private fun Herd(library: ExerciseLibrary) {
         favorites = if (id in favorites) favorites - id else favorites + id
         saved.edit().putStringSet("favorites", favorites).apply()
     }
+    fun newStep(id: String) = Step(id, saved.getInt("sets", 3), saved.getInt("reps", 10), saved.getInt("rest", 60))
+    fun setSex(new: ExerciseSex) {
+        sex = new
+        saved.edit().putBoolean("female", new == ExerciseSex.FEMALE).apply()
+    }
+    LaunchedEffect(removed) {
+        if (removed != null) {
+            delay(4000)
+            removed = null
+        }
+    }
     val list = rememberLazyGridState()
-    val shown = remember(exercises, search, group, part, gear, tab, favorites) {
+    val shown = remember(exercises, search, group, part, gear) {
         exercises.filter { e ->
-            e.matches(search) && (gear == null || e.equipment == gear) && (tab != "Favorites" || e.id in favorites) &&
+            e.matches(search) && (gear == null || e.equipment == gear) &&
                 (part?.let { e.isIn(it) } ?: group?.let { e.isInGroup(it) } ?: true)
         }
     }
-    LaunchedEffect(search, group, part, gear, tab) { list.scrollToItem(0) }
+    // Only scroll up when a filter really changes, not when coming back to this tab.
+    var filtered by remember { mutableStateOf(listOf<String?>("", null, null, null)) }
+    LaunchedEffect(search, group, part, gear) {
+        val now = listOf(search, group, part, gear)
+        if (now != filtered) {
+            filtered = now
+            list.scrollToItem(0)
+        }
+    }
 
     Box(Modifier.fillMaxSize().background(Mist)) {
         val exercise = open
         if (exercise != null) {
             BackHandler { open = null }
             fun step(by: Int) {
-                val from = shown.ifEmpty { exercises }
+                val from = if (exercise in shown) shown else exercises
                 open = from[(from.indexOf(exercise) + by).mod(from.size)]
             }
             ExerciseScreen(
                 exercise, library, sex, speed,
-                onSex = {
-                    sex = it
-                    saved.edit().putBoolean("female", it == ExerciseSex.FEMALE).apply()
-                },
+                onSex = ::setSex,
                 onSpeed = {
                     speed = it
                     saved.edit().putFloat("speed", it).apply()
@@ -135,128 +162,145 @@ private fun Herd(library: ExerciseLibrary) {
             var top by remember { mutableIntStateOf(0) }
             var bottom by remember { mutableIntStateOf(0) }
             val padding = with(density) { PaddingValues(12.dp, top.toDp() + 10.dp, 12.dp, bottom.toDp() + 10.dp) }
-            if (tab == "Programs") ProgramsScreen(
-                programs, exercises, workout, ::keep, { workout = it },
-                Modifier.fillMaxSize().glassSource(behind, Mist).padding(padding),
-            ) else LazyVerticalGrid(
-                GridCells.Adaptive(156.dp), Modifier.fillMaxSize().glassSource(behind, Mist), state = list,
-                contentPadding = padding,
-                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                // The filters scroll away with the list, which leaves room for the cards.
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            for (name in Groups.keys) {
-                                MuscleTile(name, group == name, Modifier.weight(1f), "group-$name") {
-                                    group = if (group == name) null else name
+            val content = Modifier.fillMaxSize().glassSource(behind, Mist)
+            BackHandler(tab != Tab.EXERCISES) { tab = Tab.EXERCISES }
+            when (tab) {
+                Tab.EXERCISES -> LazyVerticalGrid(
+                    GridCells.Adaptive(156.dp), content, state = list, contentPadding = padding,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    // The filters scroll away with the list, which leaves room for the cards.
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            GroupRow(group) {
+                                group = it
+                                part = null
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                if (group != null) DropChip(part ?: "All ${group?.lowercase()}", part != null) { sheet = "part" }
+                                DropChip(gear ?: "Equipment", gear != null) { sheet = "gear" }
+                                Text("${shown.size} results", Modifier.weight(1f), color = Quiet, fontSize = 13.sp, textAlign = TextAlign.End)
+                            }
+                            if (shown.isEmpty()) {
+                                Text(if (exercises.isEmpty()) "Loading exercises" else "No match. Try another search or filter.", color = Quiet)
+                                if (exercises.isNotEmpty()) Chip("Clear filters", false, idle = Card) {
+                                    search = ""
+                                    group = null
                                     part = null
+                                    gear = null
                                 }
                             }
                         }
-                        group?.let { chosen ->
-                            Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) {
-                                PartChip("All", part == null) { part = null }
-                                for (name in partsOf(chosen).filter { p -> exercises.any { it.isIn(p) } }) {
-                                    PartChip(name, part == name) { part = name }
+                    }
+                    gridItems(shown, key = { it.id }) { item ->
+                        Column(Modifier.animateItem().press { open = item }.clip(RoundedCornerShape(22.dp)).background(Card).padding(10.dp)) {
+                            Box {
+                                Picture(item.id, Modifier.fillMaxWidth().aspectRatio(1f))
+                                val liked = item.id in favorites
+                                Box(Modifier.align(Alignment.TopEnd)) {
+                                    IconButton(
+                                        if (liked) Icon.HEART_FULL else Icon.HEART,
+                                        if (liked) "Remove from favorites" else "Add to favorites",
+                                        tint = if (liked) Coral else Quiet, size = 40,
+                                    ) { toggleFavorite(item.id) }
                                 }
                             }
+                            Text(item.name, color = Ink, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(item.muscles.maxByOrNull { it.share }?.name ?: "", color = Quiet, fontSize = 12.sp, maxLines = 1)
                         }
-                        Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) {
-                            for (name in Equipment) PartChip(name, gear == name) { gear = if (gear == name) null else name }
-                        }
-                        Text("${shown.size} ${(part ?: group)?.lowercase() ?: ""} exercises".replace("  ", " "), color = Quiet, fontSize = 13.sp)
-                        if (shown.isEmpty()) Text(
-                            when {
-                                exercises.isEmpty() -> "Loading exercises"
-                                tab == "Favorites" && favorites.isEmpty() -> "No favorites yet. Tap the heart on an exercise."
-                                else -> "No match. Try another search or filter."
-                            },
-                            color = Quiet,
-                        )
                     }
                 }
-                gridItems(shown, key = { it.id }) { item ->
-                    Column(Modifier.animateItem().press { open = item }.clip(RoundedCornerShape(22.dp)).background(Card).padding(10.dp)) {
-                        Box {
-                            Picture(item.id, Modifier.fillMaxWidth().aspectRatio(1f))
-                            val liked = item.id in favorites
-                            Box(Modifier.align(Alignment.TopEnd)) {
-                                IconButton(
-                                    if (liked) Icon.HEART_FULL else Icon.HEART,
-                                    if (liked) "Remove from favorites" else "Add to favorites",
-                                    tint = if (liked) Coral else Quiet, size = 40,
-                                ) { toggleFavorite(item.id) }
-                            }
-                        }
-                        Text(item.name, color = Ink, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(item.muscles.maxByOrNull { it.share }?.name ?: "", color = Quiet, fontSize = 12.sp, maxLines = 1)
-                    }
-                }
+                Tab.FAVORITES -> FavoritesScreen(
+                    remember(exercises, favorites) { exercises.filter { it.id in favorites } }, content, padding,
+                    onOpen = { open = it },
+                    onRemove = { toggleFavorite(it.id); removed = it },
+                    onAdd = { adding = it }, onBrowse = { tab = Tab.EXERCISES },
+                )
+                Tab.PROGRAMS -> ProgramsScreen(
+                    programs, exercises, workout, opened, { opened = it }, ::keep, { workout = it },
+                    onPick = { picking = it }, onForm = { open = it }, content, padding,
+                )
+                Tab.SETTINGS -> SettingsScreen(saved, sex, ::setSex, content, padding)
             }
             Row(
                 Modifier.align(Alignment.TopCenter).fillMaxWidth().onSizeChanged { top = it.height }
                     .glass(behind, RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp))
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                     .padding(12.dp),
-                Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (tab != "Programs") BasicTextField(
-                    search, { search = it }, Modifier.weight(1f),
-                    textStyle = TextStyle(Ink, 16.sp), singleLine = true, cursorBrush = SolidColor(Cobalt),
-                    decorationBox = { field ->
-                        Box(Modifier.background(Glass, CircleShape).heightIn(min = 52.dp).padding(horizontal = 22.dp), Alignment.CenterStart) {
-                            if (search.isEmpty()) Text("Search exercises", color = Quiet, fontSize = 16.sp)
-                            Box(Modifier.fillMaxWidth().padding(end = 36.dp)) { field() }
-                            if (search.isNotEmpty()) Box(Modifier.align(Alignment.CenterEnd).offset(x = 14.dp)) {
-                                IconButton(Icon.CLOSE, "Clear search", size = 40) { search = "" }
-                            }
-                        }
-                    },
-                ) else Text("Herd", Modifier.weight(1f), color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Black)
-                UpdateBar()
+                if (tab == Tab.EXERCISES) SearchField(search, Modifier.weight(1f)) { search = it }
+                else Text(tab.label, Modifier.heightIn(min = 52.dp).wrapContentHeight(), color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Black)
             }
-            // The navigation bar.
-            Row(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { bottom = it.height }
-                    .glass(behind, RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
+            // The floating navigation pill, with the messages that sit above it.
+            Column(
+                Modifier.align(Alignment.BottomCenter).onSizeChanged { bottom = it.height }
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                    .padding(12.dp),
+                    .padding(start = 20.dp, end = 20.dp, bottom = 10.dp).widthIn(max = 420.dp),
                 Arrangement.spacedBy(8.dp),
             ) {
-                for (name in listOf("Exercises", "Favorites", "Programs")) {
-                    Chip(name, tab == name, Modifier.weight(1f), Cobalt) { tab = name }
+                removed?.let { gone ->
+                    Chip("Removed. Tap to undo", false, Modifier.fillMaxWidth(), idle = Card) {
+                        if (gone.id !in favorites) toggleFavorite(gone.id)
+                        removed = null
+                    }
+                }
+                if (workout != null && tab != Tab.PROGRAMS) Chip("Workout running. Tap to resume", true, Modifier.fillMaxWidth(), Cobalt) {
+                    tab = Tab.PROGRAMS
+                }
+                Box(Modifier.fillMaxWidth().glass(behind, CircleShape)) {
+                    NavItems(tab, Updater.available) { tab = it }
+                }
+            }
+            sheet?.let { which ->
+                BackHandler { sheet = null }
+                val chosen = group
+                if (which == "part" && chosen != null) Sheet("Muscle", { sheet = null }) {
+                    Choice("All ${chosen.lowercase()}", part == null) { part = null; sheet = null }
+                    for (name in partsOf(chosen)) {
+                        val count = exercises.count { it.isIn(name) && (gear == null || it.equipment == gear) }
+                        if (count > 0) Choice(name, part == name, "$count") { part = name; sheet = null }
+                    }
+                } else Sheet("Equipment", { sheet = null }) {
+                    Choice("Any equipment", gear == null) { gear = null; sheet = null }
+                    for (name in Equipment) {
+                        val count = exercises.count { e ->
+                            e.equipment == name && (part?.let { e.isIn(it) } ?: group?.let { e.isInGroup(it) } ?: true)
+                        }
+                        if (count > 0) Choice(name, gear == name, "$count") { gear = name; sheet = null }
+                    }
                 }
             }
         }
         adding?.let { exercise ->
             BackHandler { adding = null }
             Column(
-                Modifier.fillMaxSize().background(Mist).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(12.dp),
+                Modifier.fillMaxSize().background(Mist).pointerInput(Unit) {}.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(12.dp),
                 Arrangement.spacedBy(10.dp),
             ) {
                 Text("Add ${exercise.name} to", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 programs.forEachIndexed { i, program ->
                     Chip(program.name, false, Modifier.fillMaxWidth(), idle = Card) {
-                        keep(programs.mapIndexed { j, p -> if (i == j) p.copy(steps = p.steps + Step(exercise.id)) else p })
+                        keep(programs.mapIndexed { j, p -> if (i == j) p.copy(steps = p.steps + newStep(exercise.id)) else p })
+                        Toast.makeText(context, "Added to ${program.name}", Toast.LENGTH_SHORT).show()
                         adding = null
                     }
                 }
                 NewProgram {
-                    keep(programs + Program(it, listOf(Step(exercise.id))))
+                    keep(programs + Program(it, listOf(newStep(exercise.id))))
+                    Toast.makeText(context, "Added to $it", Toast.LENGTH_SHORT).show()
                     adding = null
                 }
                 Chip("Cancel", false) { adding = null }
             }
         }
+        picking?.let { index ->
+            programs.getOrNull(index)?.let { program ->
+                ExercisePicker(exercises, program.name, { picking = null }) { ids ->
+                    keep(programs.mapIndexed { i, p -> if (i == index) p.copy(steps = p.steps + ids.map(::newStep)) else p })
+                    picking = null
+                }
+            }
+        }
     }
-}
-
-@Composable
-private fun PartChip(name: String, chosen: Boolean, onClick: () -> Unit) {
-    Text(
-        name,
-        Modifier.press(onClick = onClick).clip(CircleShape).background(if (chosen) Cobalt else Card).padding(16.dp, 10.dp),
-        color = if (chosen) Color.White else Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-    )
 }

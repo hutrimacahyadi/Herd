@@ -6,8 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import androidx.compose.runtime.*
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -18,7 +16,8 @@ import java.net.URL
 object Updater {
     var label by mutableStateOf("Check update")
         private set
-    private var apk: String? = null
+    private var apk by mutableStateOf<String?>(null)
+    val available get() = apk != null
     private var busy = false
     private val scope = CoroutineScope(Dispatchers.IO)
 
@@ -88,13 +87,5 @@ class UpdateReceiver : BroadcastReceiver() {
         @Suppress("DEPRECATION")
         val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
         context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    }
-}
-
-@Composable
-fun UpdateBar() {
-    val context = LocalContext.current
-    Chip(Updater.label, false, idle = Card) {
-        Updater.tap(context)
     }
 }

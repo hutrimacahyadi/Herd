@@ -4,7 +4,10 @@ import android.content.SharedPreferences
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
@@ -12,6 +15,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -26,7 +31,7 @@ data class Step(val id: String, val sets: Int = 3, val reps: Int = 10, val rest:
 data class Program(val name: String, val steps: List<Step> = emptyList())
 
 /** Where a running workout is. Held by the app, so changing tabs does not lose it. */
-data class Workout(val program: Int, val step: Int = 0, val set: Int = 1, val restEnd: Long = 0)
+data class Workout(val program: Int, val step: Int = 0, val set: Int = 1, val restEnd: Long = 0, val done: Boolean = false)
 
 fun SharedPreferences.programs(): List<Program> {
     val all = JSONArray(getString("programs", "[]"))
@@ -48,8 +53,14 @@ fun SharedPreferences.save(programs: List<Program>) {
     edit().putString("programs", JSONArray(all).toString()).apply()
 }
 
+/** A rough length: about 40 seconds for a set, plus the rest after it. */
+private fun Program.minutes() = (steps.sumOf { it.sets * (40 + it.rest) } + 59) / 60
+
+private fun Program.summary() =
+    if (steps.isEmpty()) "No exercises yet" else "${steps.size} exercises, about ${minutes()} min"
+
 @Composable
-private fun Panel(content: @Composable ColumnScope.() -> Unit) = Column(
+fun Panel(content: @Composable ColumnScope.() -> Unit) = Column(
     Modifier.fillMaxWidth().background(Card, RoundedCornerShape(22.dp)).padding(16.dp),
     Arrangement.spacedBy(10.dp), content = content,
 )
@@ -58,11 +69,11 @@ private fun Panel(content: @Composable ColumnScope.() -> Unit) = Column(
 private fun Title(text: String) = Text(text, color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
 
 @Composable
-private fun Number(label: String, value: Int, by: Int, min: Int, onChange: (Int) -> Unit) =
+fun Stepper(label: String, value: Int, by: Int, min: Int, onChange: (Int) -> Unit) =
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("$label: $value", Modifier.weight(1f), Ink)
+        Text(label, Modifier.weight(1f), Ink)
         Chip("−", false) { onChange((value - by).coerceAtLeast(min)) }
-        Spacer(Modifier.width(8.dp))
+        Text("$value", Modifier.widthIn(min = 44.dp).padding(horizontal = 8.dp), Ink, fontWeight = FontWeight.Bold)
         Chip("+", false) { onChange(value + by) }
     }
 
@@ -81,69 +92,165 @@ fun NewProgram(onCreate: (String) -> Unit) {
     }
 }
 
+/** The list of programs, one program, or the running workout. */
 @Composable
 fun ProgramsScreen(
-    programs: List<Program>, exercises: List<Exercise>, workout: Workout?,
-    onChange: (List<Program>) -> Unit, onWorkout: (Workout?) -> Unit, modifier: Modifier,
+    programs: List<Program>, exercises: List<Exercise>, workout: Workout?, opened: Int?,
+    onOpened: (Int?) -> Unit, onChange: (List<Program>) -> Unit, onWorkout: (Workout?) -> Unit,
+    onPick: (Int) -> Unit, onForm: (Exercise) -> Unit, modifier: Modifier, padding: PaddingValues,
 ) {
-    var opened by remember { mutableStateOf<Int?>(null) }
-    val names = remember(exercises) { exercises.associate { it.id to it.name } }
-    BackHandler(opened != null && workout == null) { opened = null }
-    Column(modifier.verticalScroll(rememberScrollState()).padding(12.dp), Arrangement.spacedBy(10.dp)) {
-        val program = programs.getOrNull(workout?.program ?: opened ?: -1)
+    val byId = remember(exercises) { exercises.associateBy { it.id } }
+    val program = programs.getOrNull(workout?.program ?: opened ?: -1)
+    BackHandler(opened != null && workout == null) { onOpened(null) }
+    Column(
+        modifier.verticalScroll(rememberScrollState()).padding(padding),
+        Arrangement.spacedBy(10.dp),
+    ) {
         if (workout != null && program != null) {
-            val step = program.steps[workout.step]
-            var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-            LaunchedEffect(workout.restEnd) {
-                do { now = System.currentTimeMillis(); delay(250) } while (now < workout.restEnd)
-            }
-            val left = ((workout.restEnd - now + 999) / 1000).coerceAtLeast(0)
-            Panel {
-                Title(names[step.id] ?: step.id)
-                Picture(step.id, Modifier.fillMaxWidth().aspectRatio(1.4f))
-                Text("Exercise ${workout.step + 1} of ${program.steps.size} · Set ${workout.set} of ${step.sets} · ${step.reps} reps", color = Quiet)
-                if (left > 0) {
-                    Title("Rest ${left}s")
-                    Chip("Skip rest", false, Modifier.fillMaxWidth()) { onWorkout(workout.copy(restEnd = 0)) }
-                } else Chip("Set done", true, Modifier.fillMaxWidth(), Cobalt) {
-                    val end = System.currentTimeMillis() + step.rest * 1000L
-                    onWorkout(when {
-                        workout.set < step.sets -> workout.copy(set = workout.set + 1, restEnd = end)
-                        workout.step < program.steps.lastIndex -> workout.copy(step = workout.step + 1, set = 1, restEnd = end)
-                        else -> null
-                    })
-                }
-                Chip("End workout", false, Modifier.fillMaxWidth()) { onWorkout(null) }
-            }
+            Running(program, workout, byId, onWorkout, onForm)
         } else if (program != null) {
             val index = opened!!
-            fun update(new: Program) = onChange(programs.mapIndexed { i, p -> if (i == index) new else p })
-            Chip("‹ All programs", false) { opened = null }
+            var editing by remember(index) { mutableStateOf<Int?>(null) }
+            var deleting by remember(index) { mutableStateOf(false) }
+            fun update(steps: List<Step>) = onChange(programs.mapIndexed { i, p -> if (i == index) p.copy(steps = steps) else p })
+            Chip("‹ All programs", false, idle = Card) { onOpened(null) }
             Title(program.name)
-            if (program.steps.isEmpty()) Text("Open an exercise and tap + to add it here.", color = Quiet)
-            else Chip("Start workout", true, Modifier.fillMaxWidth(), Cobalt) { onWorkout(Workout(index)) }
+            Text(program.summary(), color = Quiet, fontSize = 13.sp)
             program.steps.forEachIndexed { i, step ->
-                fun set(new: Step?) = update(program.copy(steps = program.steps.toMutableList().apply {
-                    if (new == null) removeAt(i) else this[i] = new
-                }))
-                Panel {
-                    Text(names[step.id] ?: step.id, color = Ink, fontWeight = FontWeight.Bold)
-                    Number("Sets", step.sets, 1, 1) { set(step.copy(sets = it)) }
-                    Number("Reps", step.reps, 1, 1) { set(step.copy(reps = it)) }
-                    Number("Rest (seconds)", step.rest, 15, 0) { set(step.copy(rest = it)) }
-                    Chip("Remove", false) { set(null) }
+                val exercise = byId[step.id]
+                Column(Modifier.background(Card, RoundedCornerShape(20.dp))) {
+                    if (exercise != null) ExerciseRow(exercise, { editing = if (editing == i) null else i }) {
+                        Text("${step.sets} × ${step.reps}", color = Ink, fontWeight = FontWeight.Bold)
+                        Glyph(if (editing == i) Icon.UP else Icon.DOWN, Quiet, 18)
+                    }
+                    if (editing == i) Column(Modifier.padding(14.dp), Arrangement.spacedBy(8.dp)) {
+                        fun set(new: Step) = update(program.steps.toMutableList().also { it[i] = new })
+                        Stepper("Sets", step.sets, 1, 1) { set(step.copy(sets = it)) }
+                        Stepper("Reps", step.reps, 1, 1) { set(step.copy(reps = it)) }
+                        Stepper("Rest (seconds)", step.rest, 15, 0) { set(step.copy(rest = it)) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (i > 0) Chip("Move up", false, Modifier.weight(1f)) {
+                                update(program.steps.toMutableList().also { it.add(i - 1, it.removeAt(i)) })
+                                editing = i - 1
+                            }
+                            Chip("Remove", false, Modifier.weight(1f)) {
+                                update(program.steps.filterIndexed { j, _ -> j != i })
+                                editing = null
+                            }
+                        }
+                    }
                 }
             }
-            Chip("Delete program", false, color = Coral) {
-                opened = null
-                onChange(programs.filterIndexed { i, _ -> i != index })
+            Chip("+ Add exercises", program.steps.isEmpty(), Modifier.fillMaxWidth(), Cobalt, Card) { onPick(index) }
+            if (program.steps.isNotEmpty()) Chip("Start workout", true, Modifier.fillMaxWidth(), Cobalt) { onWorkout(Workout(index)) }
+            // Deleting takes two taps.
+            Chip(if (deleting) "Tap again to delete" else "Delete program", deleting, Modifier.fillMaxWidth(), Coral) {
+                if (deleting) {
+                    onOpened(null)
+                    onChange(programs.filterIndexed { i, _ -> i != index })
+                } else deleting = true
             }
         } else {
-            Title("Programs")
+            var creating by remember { mutableStateOf(false) }
             programs.forEachIndexed { i, p ->
-                Chip("${p.name} · ${p.steps.size} exercises", false, Modifier.fillMaxWidth(), idle = Card) { opened = i }
+                Panel {
+                    Row(Modifier.fillMaxWidth().press { onOpened(i) }, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Title(p.name)
+                            Text(p.summary(), color = Quiet, fontSize = 13.sp)
+                        }
+                        Glyph(Icon.RIGHT, Quiet)
+                    }
+                    if (p.steps.isNotEmpty()) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            for (step in p.steps.take(5)) Picture(step.id, Modifier.size(48.dp).clip(CircleShape).background(Mist))
+                        }
+                        Chip("Start workout", true, Modifier.fillMaxWidth(), Cobalt) { onOpened(i); onWorkout(Workout(i)) }
+                    } else Chip("+ Add exercises", false, Modifier.fillMaxWidth()) { onOpened(i); onPick(i) }
+                }
             }
-            NewProgram { onChange(programs + Program(it)) }
+            if (programs.isEmpty()) {
+                Title("Make your first program")
+                Text("1. Name it\n2. Add exercises\n3. Press Start and follow each set", color = Quiet, lineHeight = 24.sp)
+            }
+            if (creating || programs.isEmpty()) NewProgram {
+                creating = false
+                onChange(programs + Program(it))
+                onOpened(programs.size)
+            } else Chip("+ New program", false, Modifier.fillMaxWidth(), idle = Card) { creating = true }
         }
+    }
+}
+
+@Composable
+private fun Running(
+    program: Program, workout: Workout, byId: Map<String, Exercise>,
+    onWorkout: (Workout?) -> Unit, onForm: (Exercise) -> Unit,
+) {
+    if (workout.done) {
+        Panel {
+            Title("Workout done")
+            Text("${program.name}: ${program.steps.size} exercises, ${program.steps.sumOf { it.sets }} sets.", color = Quiet)
+            Chip("Finish", true, Modifier.fillMaxWidth(), Cobalt) { onWorkout(null) }
+        }
+        return
+    }
+    val step = program.steps[workout.step]
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(workout.restEnd) {
+        do { now = System.currentTimeMillis(); delay(250) } while (now < workout.restEnd)
+    }
+    val left = ((workout.restEnd - now + 999) / 1000).coerceAtLeast(0)
+    Panel {
+        Text("Exercise ${workout.step + 1} of ${program.steps.size}", color = Quiet, fontSize = 13.sp)
+        Title(byId[step.id]?.name ?: step.id)
+        Picture(step.id, Modifier.fillMaxWidth().aspectRatio(1.4f))
+        Text("Set ${workout.set} of ${step.sets}, ${step.reps} reps", color = Ink, fontSize = 18.sp)
+        if (left > 0) {
+            Title("Rest ${left}s")
+            Chip("Skip rest", false, Modifier.fillMaxWidth()) { onWorkout(workout.copy(restEnd = 0)) }
+        } else Chip("Set done", true, Modifier.fillMaxWidth(), Cobalt) {
+            val end = System.currentTimeMillis() + step.rest * 1000L
+            onWorkout(when {
+                workout.set < step.sets -> workout.copy(set = workout.set + 1, restEnd = end)
+                workout.step < program.steps.lastIndex -> workout.copy(step = workout.step + 1, set = 1, restEnd = end)
+                else -> workout.copy(done = true)
+            })
+        }
+        byId[step.id]?.let { e -> Chip("Watch form", false, Modifier.fillMaxWidth()) { onForm(e) } }
+        Chip("End workout", false, Modifier.fillMaxWidth()) { onWorkout(null) }
+    }
+}
+
+/** Choose several exercises for a program without leaving it. */
+@Composable
+fun ExercisePicker(exercises: List<Exercise>, title: String, onClose: () -> Unit, onAdd: (List<String>) -> Unit) {
+    var search by remember { mutableStateOf("") }
+    var group by remember { mutableStateOf<String?>(null) }
+    var picked by remember { mutableStateOf(listOf<String>()) }
+    val shown = remember(exercises, search, group) {
+        exercises.filter { e -> e.matches(search) && group?.let { e.isInGroup(it) } != false }
+    }
+    BackHandler(onBack = onClose)
+    Column(Modifier.fillMaxSize().background(Mist).pointerInput(Unit) {}.safeDrawingPadding().padding(12.dp), Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { Title("Add to $title") }
+            IconButton(Icon.CLOSE, "Close", Card, size = 44, onClick = onClose)
+        }
+        SearchField(search, Modifier.fillMaxWidth(), Card) { search = it }
+        GroupRow(group) { group = it }
+        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(shown, key = { it.id }) { e ->
+                val on = e.id in picked
+                fun toggle() { picked = if (on) picked - e.id else picked + e.id }
+                ExerciseRow(e, ::toggle) {
+                    IconButton(if (on) Icon.CHECK else Icon.PLUS, if (on) "Unselect" else "Select", if (on) Cobalt else Mist, if (on) androidx.compose.ui.graphics.Color.White else Ink, 40) { toggle() }
+                }
+            }
+        }
+        Chip(
+            if (picked.isEmpty()) "Choose exercises" else "Add ${picked.size} exercises",
+            picked.isNotEmpty(), Modifier.fillMaxWidth(), Cobalt, Card,
+        ) { if (picked.isNotEmpty()) onAdd(picked) }
     }
 }

@@ -20,7 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
@@ -29,6 +31,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.cos
+import kotlin.math.sin
 
 // Mist is the edge of the player's soft blue backdrop, so the 3D stage has no border.
 // Follows the dark mode of the phone.
@@ -52,7 +56,8 @@ fun Chip(text: String, active: Boolean, modifier: Modifier = Modifier, color: Co
     }
 }
 
-enum class Icon { BACK, PREVIOUS, NEXT, PLAY, PAUSE, MALE, FEMALE, BODY, WARNING, HEART, HEART_FULL, CLOSE, PLUS }
+enum class Icon { BACK, PREVIOUS, NEXT, PLAY, PAUSE, MALE, FEMALE, BODY, WARNING, HEART, HEART_FULL, CLOSE, PLUS,
+    DUMBBELL, CALENDAR, GEAR, DOWN, UP, RIGHT, CHECK }
 
 @Composable
 fun IconButton(icon: Icon, label: String, fill: Color = Mist, tint: Color = Ink, size: Int = 52, onClick: () -> Unit) {
@@ -61,7 +66,13 @@ fun IconButton(icon: Icon, label: String, fill: Color = Mist, tint: Color = Ink,
             .border(1.dp, Card.copy(alpha = 0.8f), CircleShape).semantics { contentDescription = label },
         Alignment.Center,
     ) {
-        Canvas(Modifier.size(20.dp)) {
+        Glyph(icon, tint)
+    }
+}
+
+@Composable
+fun Glyph(icon: Icon, tint: Color, size: Int = 20) {
+        Canvas(Modifier.size(size.dp)) {
             val u = this.size.width / 20
             fun shape(vararg p: Float) {
                 val path = Path()
@@ -83,6 +94,23 @@ fun IconButton(icon: Icon, label: String, fill: Color = Mist, tint: Color = Ink,
                     heart.close()
                     if (icon == Icon.HEART_FULL) drawPath(heart, tint) else drawPath(heart, tint, style = Stroke(2.2f * u))
                 }
+                Icon.DUMBBELL -> { line(6f, 10f, 14f, 10f); line(5.5f, 4.5f, 5.5f, 15.5f); line(14.5f, 4.5f, 14.5f, 15.5f); line(2f, 7f, 2f, 13f); line(18f, 7f, 18f, 13f) }
+                Icon.CALENDAR -> {
+                    drawRoundRect(tint, Offset(3 * u, 4 * u), Size(14 * u, 13.5f * u), CornerRadius(3 * u), style = Stroke(2f * u))
+                    line(3f, 8.5f, 17f, 8.5f); line(7f, 2f, 7f, 5f); line(13f, 2f, 13f, 5f)
+                    line(7f, 13f, 7f, 13f); line(10f, 13f, 10f, 13f); line(13f, 13f, 13f, 13f)
+                }
+                Icon.GEAR -> {
+                    ring(10f, 10f, 5.5f); ring(10f, 10f, 1.5f)
+                    for (i in 0 until 8) {
+                        val a = i * Math.PI / 4
+                        line(10 + 6 * cos(a).toFloat(), 10 + 6 * sin(a).toFloat(), 10 + 8.5f * cos(a).toFloat(), 10 + 8.5f * sin(a).toFloat())
+                    }
+                }
+                Icon.DOWN -> { line(5f, 8f, 10f, 13f); line(10f, 13f, 15f, 8f) }
+                Icon.UP -> { line(5f, 12f, 10f, 7f); line(10f, 7f, 15f, 12f) }
+                Icon.RIGHT -> { line(8f, 5f, 13f, 10f); line(13f, 10f, 8f, 15f) }
+                Icon.CHECK -> { line(4f, 10.5f, 8f, 14.5f); line(8f, 14.5f, 16f, 6f) }
                 Icon.PLUS -> { line(10f, 4f, 10f, 16f); line(4f, 10f, 16f, 10f) }
                 Icon.CLOSE -> { line(5f, 5f, 15f, 15f); line(15f, 5f, 5f, 15f) }
                 Icon.MALE -> { ring(8f, 12f, 5f); line(12f, 8f, 17f, 3f); line(12f, 3f, 17f, 3f); line(17f, 3f, 17f, 8f) }
@@ -96,5 +124,4 @@ fun IconButton(icon: Icon, label: String, fill: Color = Mist, tint: Color = Ink,
                 Icon.PAUSE -> { shape(4f, 3f, 8f, 3f, 8f, 17f, 4f, 17f); shape(12f, 3f, 16f, 3f, 16f, 17f, 12f, 17f) }
             }
         }
-    }
 }
