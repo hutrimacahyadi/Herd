@@ -65,7 +65,7 @@ fun SharedPreferences.save(programs: List<Program>) {
 }
 
 /** A rough length: about 40 seconds for a set, plus the rest after it. */
-private fun Program.minutes() = (steps.sumOf { it.sets.size * (40 + it.rest) } + 59) / 60
+internal fun Program.minutes() = (steps.sumOf { it.sets.size * (40 + it.rest) } + 59) / 60
 
 private fun Program.summary() =
     if (steps.isEmpty()) "No exercises yet" else "${steps.size} exercises, about ${minutes()} min"

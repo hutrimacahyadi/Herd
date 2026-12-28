@@ -15,8 +15,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 enum class Tab(val label: String, val icon: Icon) {
+    HOME("Home", Icon.HOME),
     EXERCISES("Exercises", Icon.DUMBBELL),
-    FAVORITES("Favorites", Icon.HEART),
     PROGRAMS("Programs", Icon.CALENDAR),
     HISTORY("History", Icon.CLOCK),
     SETTINGS("Settings", Icon.GEAR),
@@ -34,8 +34,7 @@ fun NavItems(current: Tab, update: Boolean, onSelect: (Tab) -> Unit) {
                     .semantics { contentDescription = tab.label; selected = active }.height(52.dp),
                 Alignment.Center,
             ) {
-                val icon = if (active && tab == Tab.FAVORITES) Icon.HEART_FULL else tab.icon
-                Glyph(icon, if (active) Ink else Quiet, 24)
+                Glyph(tab.icon, if (active) Ink else Quiet, 24)
                 if (tab == Tab.SETTINGS && update) Box(Modifier.offset(12.dp, (-11).dp).size(8.dp).background(Coral, CircleShape))
             }
         }

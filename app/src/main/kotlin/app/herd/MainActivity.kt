@@ -80,7 +80,7 @@ private fun Herd(library: ExerciseLibrary) {
     var group by remember { mutableStateOf<String?>(null) }
     var part by remember { mutableStateOf<String?>(null) }
     var gear by remember { mutableStateOf<String?>(null) }
-    var tab by remember { mutableStateOf(Tab.EXERCISES) }
+    var tab by remember { mutableStateOf(Tab.HOME) }
     var adding by remember { mutableStateOf<Exercise?>(null) }
     var logging by remember { mutableStateOf(false) }
     var planning by remember { mutableStateOf(false) }
@@ -131,9 +131,10 @@ private fun Herd(library: ExerciseLibrary) {
         }
     }
     val list = rememberLazyGridState()
-    val shown = remember(exercises, search, group, part, gear) {
+    var liked by remember { mutableStateOf(false) }
+    val shown = remember(exercises, search, group, part, gear, liked, favorites) {
         exercises.filter { e ->
-            e.matches(search) && (gear == null || e.equipment == gear) &&
+            (!liked || e.id in favorites) && e.matches(search) && (gear == null || e.equipment == gear) &&
                 (part?.let { e.isIn(it) } ?: group?.let { e.isInGroup(it) } ?: true)
         }
     }
@@ -178,8 +179,13 @@ private fun Herd(library: ExerciseLibrary) {
             var bottom by remember { mutableIntStateOf(0) }
             val padding = with(density) { PaddingValues(12.dp, top.toDp() + 10.dp, 12.dp, bottom.toDp() + 10.dp) }
             val content = Modifier.fillMaxSize().glassSource(behind, Mist)
-            BackHandler(tab != Tab.EXERCISES) { tab = Tab.EXERCISES }
+            BackHandler(tab != Tab.HOME) { tab = Tab.HOME }
             when (tab) {
+                Tab.HOME -> {
+                    // Read again when a workout ends, which is when the history grows.
+                    val history = remember(workout == null) { saved.history() }
+                    HomeScreen(saved, history, programs, exercises, ::start, { tab = Tab.PROGRAMS }, content, padding)
+                }
                 Tab.EXERCISES -> LazyVerticalGrid(
                     GridCells.Adaptive(156.dp), content, state = list, contentPadding = padding,
                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -191,6 +197,7 @@ private fun Herd(library: ExerciseLibrary) {
                                 group = it
                                 part = null
                             }
+                            Chip(if (liked) "Showing favorites. Tap for all" else "Show favorites", liked, Modifier.fillMaxWidth(), Cobalt, Card) { liked = !liked }
                             // A line about the filters only when some are on.
                             val on = listOfNotNull(part, gear)
                             if (on.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -207,6 +214,7 @@ private fun Herd(library: ExerciseLibrary) {
                                     group = null
                                     part = null
                                     gear = null
+                                    liked = false
                                 }
                             }
                         }
@@ -229,12 +237,6 @@ private fun Herd(library: ExerciseLibrary) {
                         }
                     }
                 }
-                Tab.FAVORITES -> FavoritesScreen(
-                    remember(exercises, favorites) { exercises.filter { it.id in favorites } }, content, padding,
-                    onOpen = { open = it },
-                    onRemove = { toggleFavorite(it.id); removed = it },
-                    onAdd = { adding = it }, onBrowse = { tab = Tab.EXERCISES },
-                )
                 Tab.PROGRAMS -> ProgramsScreen(
                     programs, exercises, opened, { opened = it }, ::keep, ::start,
                     onPick = { picking = it }, onForm = { open = it }, onPlan = { planning = true }, content, padding,

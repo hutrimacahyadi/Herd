@@ -20,11 +20,11 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
 
-private fun Record.day(): LocalDate = Instant.ofEpochMilli(start).atZone(ZoneId.systemDefault()).toLocalDate()
-private fun LocalDate.week(): LocalDate = with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+internal fun Record.day(): LocalDate = Instant.ofEpochMilli(start).atZone(ZoneId.systemDefault()).toLocalDate()
+internal fun LocalDate.week(): LocalDate = with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
 /** Weeks in a row with at least one workout. A week that is still running does not break it. */
-private fun streak(days: Set<LocalDate>): Int {
+internal fun streak(days: Set<LocalDate>): Int {
     val weeks = days.map { it.week() }.toSet()
     var week = LocalDate.now().week()
     if (week !in weeks) week = week.minusWeeks(1)
