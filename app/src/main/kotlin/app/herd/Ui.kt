@@ -1,0 +1,70 @@
+package app.herd
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+// Mist is the edge of the player's soft blue backdrop, so the 3D stage has no border.
+val Mist = Color(0xffeff4fa)
+val Ink = Color(0xff14213d)
+val Quiet = Color(0xff56627a)
+val Cobalt = Color(0xff2f5bea)
+val Coral = Color(0xffd93a30)
+val Mint = Color(0xff0b7a5a)
+
+@Composable
+fun Chip(text: String, active: Boolean, modifier: Modifier = Modifier, color: Color = Ink, idle: Color = Mist, onClick: () -> Unit) {
+    Box(
+        modifier.clip(CircleShape).background(if (active) color else idle).clickable(onClick = onClick)
+            .semantics { selected = active }.heightIn(min = 48.dp).padding(horizontal = 18.dp),
+        Alignment.Center,
+    ) {
+        Text(text, color = if (active) Color.White else Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+    }
+}
+
+enum class Icon { BACK, PREVIOUS, NEXT, PLAY, PAUSE }
+
+@Composable
+fun IconButton(icon: Icon, label: String, fill: Color = Mist, tint: Color = Ink, size: Int = 52, onClick: () -> Unit) {
+    Box(
+        Modifier.size(size.dp).clip(CircleShape).background(fill).clickable(onClick = onClick).semantics { contentDescription = label },
+        Alignment.Center,
+    ) {
+        Canvas(Modifier.size(20.dp)) {
+            val u = this.size.width / 20
+            fun shape(vararg p: Float) {
+                val path = Path()
+                path.moveTo(p[0] * u, p[1] * u)
+                for (i in 2 until p.size step 2) path.lineTo(p[i] * u, p[i + 1] * u)
+                path.close()
+                drawPath(path, tint)
+            }
+            when (icon) {
+                Icon.BACK -> shape(12f, 2f, 4f, 10f, 12f, 18f, 14.5f, 15.5f, 9f, 10f, 14.5f, 4.5f)
+                Icon.PREVIOUS -> { shape(16f, 3f, 6f, 10f, 16f, 17f); shape(3f, 3f, 6f, 3f, 6f, 17f, 3f, 17f) }
+                Icon.NEXT -> { shape(4f, 3f, 14f, 10f, 4f, 17f); shape(14f, 3f, 17f, 3f, 17f, 17f, 14f, 17f) }
+                Icon.PLAY -> shape(5f, 2f, 18f, 10f, 5f, 18f)
+                Icon.PAUSE -> { shape(4f, 3f, 8f, 3f, 8f, 17f, 4f, 17f); shape(12f, 3f, 16f, 3f, 16f, 17f, 12f, 17f) }
+            }
+        }
+    }
+}

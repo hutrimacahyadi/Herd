@@ -22,8 +22,6 @@ python3 motions/hold.py                  # hands that let go of what they hold
 python3 motions/files.py                 # every clip has its equipment files
 ```
 
-`see.py` makes sheets of pictures. It needs Google Chrome on a Mac and the page on port 5310: `npm run dev -- --port 5310`.
-
 `bodies.py` prepared the bodies in `data/rigs` once, from the original models. You do not need it to change a movement.
 
-The machines come from [gym3d](https://github.com/devteamdrew/gym3d). `GYM3D=<checkout> node tools/gym3d/export.mjs [piece]` exports them again.
+The machines come from [gym3d](https://github.com/devteamdrew/gym3d). Their exported meshes are in `data/equipment`, and their movements in `motions/gym`.

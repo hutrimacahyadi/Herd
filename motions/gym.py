@@ -1,4 +1,4 @@
-"""Machines and benches from gym3d (MIT, see PROVENANCE.md). tools/gym3d/export.mjs writes their meshes and how they move."""
+"""Machines and benches from gym3d (MIT, see PROVENANCE.md). Their meshes are in data/equipment, and how they move in motions/gym."""
 import json, re
 import numpy as np
 from body import V, X, Y, Z, unit, yaw
