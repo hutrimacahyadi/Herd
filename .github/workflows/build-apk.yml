@@ -29,6 +29,13 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/herd.p12"
           echo "KEYSTORE_FILE=$RUNNER_TEMP/herd.p12" >> "$GITHUB_ENV"
       - run: bash gradlew :player:testDebugUnitTest
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Make the pictures
+        run: |
+          pip install numpy numba pillow
+          python motions/thumbs.py
       - run: bash gradlew :app:assembleRelease
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
