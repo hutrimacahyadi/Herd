@@ -10,6 +10,15 @@ OUT = DATA / 'thumbs'
 SIZE = 360
 TYPES = {'depth': '<f4', 'positions': '<f4', 'weld': '<u2', 'indices': '<u2', 'faces': '<u2', 'spans': 'u1', 'bones': 'u1', 'bind': '<f4'}
 
+GROUPS = {
+    'Chest': ['Chest'],
+    'Back': ['Lats', 'Upper Back', 'Lower Back', 'Traps', 'Neck'],
+    'Shoulders': ['Front Delts', 'Side Delts', 'Rear Delts'],
+    'Arms': ['Biceps', 'Triceps', 'Forearms'],
+    'Core': ['Core', 'Obliques'],
+    'Legs': ['Quads', 'Hamstrings', 'Glutes', 'Calves', 'Tibialis', 'Adductors', 'Abductors', 'Hip Flexors'],
+}
+
 def arrays(head, blob, start=0):
     return {k: np.frombuffer(blob, TYPES.get(k, '<f4'), n // np.dtype(TYPES.get(k, '<f4')).itemsize, start + o) for k, (o, n) in head['layout'].items() if k != 'uv' and k != 'normals'}
 
@@ -143,6 +152,7 @@ def main(only=None):
         tri, color, head = scene(e['id'])
         draw(tri, color, head['camera']['from'], e['id'])
     standing, source, stand_head = body_of('alternating-hammer-curl')
+    painted = {}
     for muscle in sorted({m['name'] for e in catalog for m in e['muscles']}):
         donor = next(e for e in catalog if muscle in [m['name'] for m in e['muscles']])
         group = [m['name'] for m in donor['muscles']].index(muscle) + 1
@@ -154,8 +164,15 @@ def main(only=None):
         first = sum(head['counts'][1:group]) // 3
         color = np.tile(rgb(stand_head['colors'][0]), (len(source), 1))
         color[faces[first:first + head['counts'][group] // 3]] = rgb(head['colors'][group])
+        painted[muscle] = faces[first:first + head['counts'][group] // 3]
         behind = any(w in muscle.lower() for w in ('back', 'lat', 'glute', 'hamstring', 'tricep', 'trap', 'calves', 'rear'))
         draw(standing, color, [0, 0, -1 if behind else 1], f'muscle-{muscle}')
+    # The filter of the app. The same groups are in MainActivity.kt.
+    for name, muscles in GROUPS.items():
+        color = np.tile(rgb(stand_head['colors'][0]), (len(source), 1))
+        for muscle in muscles:
+            color[painted[muscle]] = rgb(0xff5a4e)
+        draw(standing, color, [0, 0, -1 if name == 'Back' else 1], f'group-{name}')
     print('pictures:', len(list(OUT.glob('*.webp'))))
 
 if __name__ == '__main__':

@@ -1,6 +1,8 @@
 package app.herd
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -36,7 +38,7 @@ val Mint = Color(0xff0b7a5a)
 @Composable
 fun Chip(text: String, active: Boolean, modifier: Modifier = Modifier, color: Color = Ink, idle: Color = Mist, onClick: () -> Unit) {
     Box(
-        modifier.clip(CircleShape).background(if (active) color else idle).clickable(onClick = onClick)
+        modifier.press(onClick).clip(CircleShape).background(animateColorAsState(if (active) color else idle, label = "chip").value)
             .semantics { selected = active }.heightIn(min = 48.dp).padding(horizontal = 18.dp),
         Alignment.Center,
     ) {
@@ -49,7 +51,8 @@ enum class Icon { BACK, PREVIOUS, NEXT, PLAY, PAUSE, MALE, FEMALE, BODY, WARNING
 @Composable
 fun IconButton(icon: Icon, label: String, fill: Color = Mist, tint: Color = Ink, size: Int = 52, onClick: () -> Unit) {
     Box(
-        Modifier.size(size.dp).clip(CircleShape).background(fill).clickable(onClick = onClick).semantics { contentDescription = label },
+        Modifier.press(onClick).size(size.dp).clip(CircleShape).background(animateColorAsState(fill, label = "button").value)
+            .border(1.dp, Color.White.copy(alpha = 0.8f), CircleShape).semantics { contentDescription = label },
         Alignment.Center,
     ) {
         Canvas(Modifier.size(20.dp)) {

@@ -26,6 +26,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
@@ -38,6 +42,16 @@ import app.herd.player.ExerciseLibrary
 import app.herd.player.ExerciseSex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+// The same groups are in motions/thumbs.py, which draws their pictures.
+private val Groups = linkedMapOf(
+    "Chest" to setOf("Chest"),
+    "Back" to setOf("Lats", "Upper Back", "Lower Back", "Traps", "Neck"),
+    "Shoulders" to setOf("Front Delts", "Side Delts", "Rear Delts"),
+    "Arms" to setOf("Biceps", "Triceps", "Forearms"),
+    "Core" to setOf("Core", "Obliques"),
+    "Legs" to setOf("Quads", "Hamstrings", "Glutes", "Calves", "Tibialis", "Adductors", "Abductors", "Hip Flexors"),
+)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(state: Bundle?) {
@@ -57,18 +71,20 @@ private fun Herd(library: ExerciseLibrary) {
     }
     var open by remember { mutableStateOf<Exercise?>(null) }
     var search by remember { mutableStateOf("") }
-    var muscle by remember { mutableStateOf<String?>(null) }
+    var group by remember { mutableStateOf<String?>(null) }
     var sex by remember { mutableStateOf(ExerciseSex.MALE) }
     var speed by remember { mutableFloatStateOf(1f) }
     val list = rememberLazyGridState()
-    val muscles = remember(exercises) { exercises.flatMap { e -> e.muscles.map { it.name } }.distinct().sorted() }
-    val shown = remember(exercises, search, muscle) {
+    val shown = remember(exercises, search, group) {
         val words = search.trim().split(" ")
+        val wanted = Groups[group]
         exercises.filter { e ->
-            words.all { e.name.contains(it, ignoreCase = true) } && (muscle == null || e.muscles.any { it.name == muscle })
+            // A group lists the exercises that work it hard, not every one that only touches it.
+            words.all { e.name.contains(it, ignoreCase = true) } &&
+                (wanted == null || e.muscles.any { it.name in wanted && it.share >= 0.75f })
         }
     }
-    LaunchedEffect(search, muscle) { list.scrollToItem(0) }
+    LaunchedEffect(search, group) { list.scrollToItem(0) }
 
     Box(Modifier.fillMaxSize().background(Mist)) {
         val exercise = open
@@ -82,43 +98,67 @@ private fun Herd(library: ExerciseLibrary) {
                 exercise, library, sex, speed, onSex = { sex = it }, onSpeed = { speed = it },
                 onBack = { open = null }, onStep = ::step,
             )
-        } else Column(Modifier.safeDrawingPadding()) {
-            Row(Modifier.fillMaxWidth().padding(24.dp, 12.dp, 16.dp, 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Text("Herd", color = Ink, fontSize = 34.sp, fontWeight = FontWeight.Black, letterSpacing = (-1).sp)
-                UpdateBar()
-            }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                LazyVerticalGrid(
-                    GridCells.Adaptive(156.dp), state = list, contentPadding = PaddingValues(12.dp, 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    gridItems(shown, key = { it.id }) { item ->
-                        Column(Modifier.clip(RoundedCornerShape(20.dp)).background(Color.White).clickable { open = item }.padding(10.dp)) {
-                            Picture(item.id, Modifier.fillMaxWidth().aspectRatio(1f))
-                            Text(item.name, color = Ink, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        }
+        } else {
+            val behind = rememberGraphicsLayer()
+            val density = LocalDensity.current
+            var top by remember { mutableIntStateOf(0) }
+            var bottom by remember { mutableIntStateOf(0) }
+            // The grid fills the screen and scrolls under the two glass bars.
+            LazyVerticalGrid(
+                GridCells.Adaptive(156.dp), Modifier.fillMaxSize().glassSource(behind, Mist), state = list,
+                contentPadding = with(density) { PaddingValues(12.dp, top.toDp() + 10.dp, 12.dp, bottom.toDp() + 10.dp) },
+                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                gridItems(shown, key = { it.id }) { item ->
+                    Column(Modifier.animateItem().press { open = item }.clip(RoundedCornerShape(22.dp)).background(Color.White).padding(10.dp)) {
+                        Picture(item.id, Modifier.fillMaxWidth().aspectRatio(1f))
+                        Text(item.name, color = Ink, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                if (shown.isEmpty()) Text(
-                    if (exercises.isEmpty()) "Loading exercises" else "No match. Try another name or muscle.",
-                    Modifier.align(Alignment.Center).padding(24.dp), color = Quiet,
+            }
+            if (shown.isEmpty()) Text(
+                if (exercises.isEmpty()) "Loading exercises" else "No match. Try another name or muscle.",
+                Modifier.align(Alignment.Center).padding(24.dp), color = Quiet,
+            )
+            Row(
+                Modifier.align(Alignment.TopCenter).fillMaxWidth().onSizeChanged { top = it.height }
+                    .glass(behind, RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp))
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                    .padding(16.dp, 12.dp),
+                Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(48.dp).background(Brush.linearGradient(listOf(Color(0xff6f8cff), Cobalt)), RoundedCornerShape(16.dp)), Alignment.Center) {
+                    Text("H", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text("Herd", color = Ink, fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.Black)
+                    Text("${shown.size} ${group?.lowercase() ?: ""} exercises".replace("  ", " "), color = Quiet, fontSize = 13.sp)
+                }
+                UpdateBar()
+            }
+            Column(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { bottom = it.height }
+                    .glass(behind, RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                    .padding(12.dp),
+                Arrangement.spacedBy(10.dp),
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    for (name in Groups.keys) {
+                        MuscleTile(name, group == name, Modifier.weight(1f), "group-$name") { group = if (group == name) null else name }
+                    }
+                }
+                BasicTextField(
+                    search, { search = it }, Modifier.fillMaxWidth(),
+                    textStyle = TextStyle(Ink, 16.sp), singleLine = true, cursorBrush = SolidColor(Cobalt),
+                    decorationBox = { field ->
+                        Box(Modifier.background(Glass, CircleShape).heightIn(min = 52.dp).padding(horizontal = 22.dp), Alignment.CenterStart) {
+                            if (search.isEmpty()) Text("Search exercises", color = Quiet, fontSize = 16.sp)
+                            field()
+                        }
+                    },
                 )
             }
-            // Tap a body to filter by that muscle, tap it again to show everything.
-            LazyRow(contentPadding = PaddingValues(12.dp, 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(muscles) { name -> MuscleTile(name, muscle == name) { muscle = if (muscle == name) null else name } }
-            }
-            BasicTextField(
-                search, { search = it },
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                textStyle = TextStyle(Ink, 16.sp), singleLine = true, cursorBrush = SolidColor(Cobalt),
-                decorationBox = { field ->
-                    Box(Modifier.background(Color.White, CircleShape).heightIn(min = 56.dp).padding(horizontal = 24.dp), Alignment.CenterStart) {
-                        if (search.isEmpty()) Text("Search exercises", color = Quiet, fontSize = 16.sp)
-                        field()
-                    }
-                },
-            )
         }
     }
 }

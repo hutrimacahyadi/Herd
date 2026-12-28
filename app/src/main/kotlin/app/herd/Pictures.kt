@@ -6,7 +6,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -40,14 +41,14 @@ fun Picture(name: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun MuscleTile(name: String, active: Boolean, onClick: () -> Unit) {
+fun MuscleTile(name: String, active: Boolean, modifier: Modifier = Modifier.width(80.dp), picture: String = "muscle-$name", onClick: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Column(
-        Modifier.width(80.dp).clip(shape).background(Color.White).border(2.dp, if (active) Cobalt else Color.White, shape)
-            .selectable(active, onClick = onClick).padding(6.dp),
+        modifier.press(onClick).clip(shape).background(Color.White).border(2.dp, if (active) Cobalt else Color.White, shape)
+            .semantics { selected = active }.padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Picture("muscle-$name", Modifier.size(64.dp))
+        Picture(picture, Modifier.size(52.dp))
         Text(name, color = if (active) Cobalt else Ink, fontSize = 11.sp, maxLines = 1, textAlign = TextAlign.Center)
     }
 }

@@ -50,17 +50,17 @@ fun ExerciseScreen(
                 onMuscle = { muscle = it }, onFrame = { frame = it }, onError = { error = true },
             )
             Column(Modifier.align(Alignment.TopEnd).padding(12.dp), Arrangement.spacedBy(10.dp)) {
-                IconButton(if (sex == ExerciseSex.MALE) Icon.MALE else Icon.FEMALE, "Switch body", Color.White) {
+                IconButton(if (sex == ExerciseSex.MALE) Icon.MALE else Icon.FEMALE, "Switch body", Glass) {
                     onSex(if (sex == ExerciseSex.MALE) ExerciseSex.FEMALE else ExerciseSex.MALE)
                 }
-                IconButton(Icon.BODY, "Working muscles", if (panel == Icon.BODY) Cobalt else Color.White, if (panel == Icon.BODY) Color.White else Ink) {
+                IconButton(Icon.BODY, "Working muscles", if (panel == Icon.BODY) Cobalt else Glass, if (panel == Icon.BODY) Color.White else Ink) {
                     panel = if (panel == Icon.BODY) null else Icon.BODY
                     muscle = 0
                     mistake = null
                     wrong = false
                 }
                 if (exercise.mistakes.isNotEmpty()) {
-                    IconButton(Icon.WARNING, "Common mistakes", if (panel == Icon.WARNING) Coral else Color.White, if (panel == Icon.WARNING) Color.White else Coral) {
+                    IconButton(Icon.WARNING, "Common mistakes", if (panel == Icon.WARNING) Coral else Glass, if (panel == Icon.WARNING) Color.White else Coral) {
                         val open = panel != Icon.WARNING
                         panel = if (open) Icon.WARNING else null
                         mistake = if (open) exercise.mistakes.first() else null
