@@ -1,0 +1,300 @@
+package app.herd
+
+import android.content.SharedPreferences
+import android.media.AudioManager
+import android.media.ToneGenerator
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.herd.player.Exercise
+import kotlinx.coroutines.delay
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** A running workout: a copy of the program that is filled in set by set. */
+data class Workout(val program: Int, val name: String, val start: Long, val items: List<Step>, val restEnd: Long = 0)
+
+fun Program.begin(index: Int) =
+    Workout(index, name, System.currentTimeMillis(), steps.map { s -> s.copy(sets = s.sets.map { it.copy(done = false) }) })
+
+// Kept on the phone, so a workout survives the app being closed between sets.
+fun SharedPreferences.workout(): Workout? {
+    val text = getString("workout", null) ?: return null
+    val w = JSONObject(text)
+    return Workout(w.getInt("program"), w.getString("name"), w.getLong("start"), w.getJSONArray("items").toSteps(), w.getLong("restEnd"))
+}
+
+fun SharedPreferences.save(workout: Workout?) {
+    val text = workout?.let { w ->
+        JSONObject().put("program", w.program).put("name", w.name).put("start", w.start).put("restEnd", w.restEnd)
+            .put("items", JSONArray(w.items.map { it.json() })).toString()
+    }
+    edit().putString("workout", text).apply()
+}
+
+private fun String.number() = replace(',', '.').toDoubleOrNull() ?: 0.0
+
+private val Workout.sets get() = items.sumOf { item -> item.sets.count { it.done } }
+private val Workout.volume get() = items.sumOf { item -> item.sets.filter { it.done }.sumOf { it.kg.number() * it.reps.number() } }
+
+private fun duration(from: Long, to: Long): String {
+    val s = (to - from) / 1000
+    return if (s < 60) "${s}s" else if (s < 3600) "${s / 60}m ${s % 60}s" else "${s / 3600}h ${s / 60 % 60}m"
+}
+
+fun Workout.report() = "${duration(start, System.currentTimeMillis())}, $sets sets, ${volume.toLong()} kg lifted"
+
+/**
+ * Remembers what was lifted, to show as "previous" next time, and returns the programs with
+ * the weights and sets of this workout as the new plan.
+ */
+fun SharedPreferences.finish(workout: Workout, programs: List<Program>): List<Program> {
+    val editor = edit()
+    for (item in workout.items) {
+        val done = item.sets.filter { it.done }
+        if (done.isNotEmpty()) editor.putString("last:${item.id}", done.joinToString(";") { "${it.kg}|${it.reps}" })
+    }
+    editor.apply()
+    // Programs may have been deleted since the start, so the name has to match too.
+    val target = if (programs.getOrNull(workout.program)?.name == workout.name) workout.program
+        else programs.indexOfFirst { it.name == workout.name }
+    return programs.mapIndexed { index, program ->
+        if (index != target) return@mapIndexed program
+        val left = workout.items.toMutableList()
+        // An exercise removed during the workout was only skipped, so it stays in the program.
+        val steps = program.steps.map { step ->
+            val at = left.indexOfFirst { it.id == step.id }
+            if (at < 0) step else left.removeAt(at)
+        }
+        program.copy(steps = (steps + left).map { s -> s.copy(sets = s.sets.map { it.copy(done = false) }) })
+    }
+}
+
+@Composable
+private fun Field(value: String, decimal: Boolean, modifier: Modifier, onChange: (String) -> Unit) {
+    BasicTextField(
+        value, { new -> if (new.length <= 6 && new.all { it.isDigit() || (decimal && (it == '.' || it == ',')) }) onChange(new) },
+        modifier, singleLine = true, cursorBrush = SolidColor(Cobalt),
+        textStyle = TextStyle(Ink, 16.sp, textAlign = TextAlign.Center),
+        keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number),
+        decorationBox = { field ->
+            Box(Modifier.background(Mist, RoundedCornerShape(12.dp)).height(44.dp).padding(horizontal = 4.dp), Alignment.Center) {
+                if (value.isEmpty()) Text("–", color = Quiet)
+                field()
+            }
+        },
+    )
+}
+
+@Composable
+private fun Cell(text: String, modifier: Modifier) =
+    Text(text, modifier, color = Quiet, fontSize = 12.sp, textAlign = TextAlign.Center, maxLines = 1)
+
+/**
+ * The sets of one exercise. With [previous] it is the log of a workout, with a tick for
+ * each set, and without it the plan of a program.
+ */
+@Composable
+fun SetTable(sets: List<SetRow>, onChange: (List<SetRow>) -> Unit, previous: List<String>? = null, onDone: (List<SetRow>) -> Unit = onChange) {
+    fun set(i: Int, new: SetRow) = onChange(sets.mapIndexed { j, s -> if (i == j) new else s })
+    val gap = Arrangement.spacedBy(8.dp)
+    Column(verticalArrangement = gap) {
+        Row(horizontalArrangement = gap) {
+            Cell("Set", Modifier.width(36.dp))
+            if (previous != null) Cell("Previous", Modifier.weight(1.2f))
+            Cell("kg", Modifier.weight(1f))
+            Cell("Reps", Modifier.weight(1f))
+            Box(Modifier.width(40.dp))
+        }
+        sets.forEachIndexed { i, row ->
+            Row(
+                Modifier.background(if (row.done) Mint.copy(alpha = 0.25f) else Color.Transparent, RoundedCornerShape(12.dp)),
+                gap, Alignment.CenterVertically,
+            ) {
+                Cell("${i + 1}", Modifier.width(36.dp))
+                if (previous != null) Cell(previous.getOrNull(i) ?: "–", Modifier.weight(1.2f))
+                Field(row.kg, true, Modifier.weight(1f)) { set(i, row.copy(kg = it)) }
+                Field(row.reps, false, Modifier.weight(1f)) { set(i, row.copy(reps = it)) }
+                if (previous != null) IconButton(
+                    Icon.CHECK, if (row.done) "Untick set ${i + 1}" else "Set ${i + 1} done",
+                    if (row.done) Mint else Mist, if (row.done) Color.White else Quiet, 40,
+                ) {
+                    val new = sets.mapIndexed { j, s -> if (i == j) row.copy(done = !row.done) else s }
+                    // Ticking can also start the rest timer, so both go to the caller in one step.
+                    if (row.done) onChange(new) else onDone(new)
+                } else IconButton(Icon.CLOSE, "Remove set ${i + 1}", size = 40) {
+                    if (sets.size > 1) onChange(sets.filterIndexed { j, _ -> j != i })
+                }
+            }
+        }
+        // A new set starts with the weight and reps of the one before it.
+        Chip("+ Add set", false, Modifier.fillMaxWidth()) { onChange(sets + (sets.lastOrNull()?.copy(done = false) ?: SetRow())) }
+    }
+}
+
+private val Rests = listOf(0, 30, 45, 60, 90, 120, 150, 180)
+
+@Composable
+fun WorkoutScreen(
+    workout: Workout, exercises: List<Exercise>, saved: SharedPreferences, list: LazyListState,
+    onChange: (Workout) -> Unit, onForm: (Exercise) -> Unit, onAddExercise: () -> Unit,
+    onMinimize: () -> Unit, onDiscard: () -> Unit, onFinish: () -> Unit,
+) {
+    val byId = remember(exercises) { exercises.associateBy { it.id } }
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var menu by remember { mutableStateOf<Int?>(null) }
+    var resting by remember { mutableStateOf<Int?>(null) }
+    var noting by remember { mutableStateOf(setOf<Int>()) }
+    var confirmFinish by remember { mutableStateOf(false) }
+    var confirmDiscard by remember { mutableStateOf(false) }
+    val view = LocalView.current
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = System.currentTimeMillis()
+            delay(250)
+        }
+    }
+    LaunchedEffect(workout.restEnd) {
+        val wait = workout.restEnd - System.currentTimeMillis()
+        if (wait > 0) {
+            delay(wait)
+            val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 80)
+            try {
+                tone.startTone(ToneGenerator.TONE_PROP_BEEP2, 400)
+                delay(500)
+            } finally {
+                tone.release()
+            }
+        }
+    }
+    BackHandler(onBack = onMinimize)
+
+    fun setItems(new: List<Step>) = onChange(workout.copy(items = new))
+    fun setItem(i: Int, new: Step) = setItems(workout.items.mapIndexed { j, s -> if (i == j) new else s })
+    fun rest(seconds: Int) = onChange(workout.copy(restEnd = System.currentTimeMillis() + seconds * 1000L))
+
+    Box(Modifier.fillMaxSize().background(Mist).pointerInput(Unit) {}) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            Row(Modifier.padding(12.dp, 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                IconButton(Icon.DOWN, "Minimize", Card, onClick = onMinimize)
+                Text(workout.name, Modifier.weight(1f), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                IconButton(Icon.CLOCK, "Start rest timer", Card) { rest(saved.getInt("rest", 60)) }
+                Chip(if (confirmFinish) "Nothing ticked. Finish?" else "Finish", true, color = Cobalt) {
+                    if (workout.sets > 0 || confirmFinish) onFinish() else confirmFinish = true
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(20.dp, 6.dp)) {
+                for ((label, value) in listOf(
+                    "Duration" to duration(workout.start, now),
+                    "Volume" to "${workout.volume.toLong()} kg",
+                    "Sets" to "${workout.sets}",
+                )) Column(Modifier.weight(1f)) {
+                    Text(label, color = Quiet, fontSize = 12.sp)
+                    Text(value, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            LazyColumn(Modifier.weight(1f), list, PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                itemsIndexed(workout.items) { i, step ->
+                    val exercise = byId[step.id]
+                    val previous = remember(step.id) {
+                        saved.getString("last:${step.id}", null)?.split(";")?.map {
+                            val (kg, reps) = it.split("|")
+                            "${kg.ifEmpty { "0" }} × $reps"
+                        }.orEmpty()
+                    }
+                    Panel {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                Modifier.weight(1f).press { exercise?.let(onForm) },
+                                Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
+                            ) {
+                                Picture(step.id, Modifier.size(52.dp).clip(CircleShape).background(Mist))
+                                Text(exercise?.name ?: step.id, color = Cobalt, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            }
+                            IconButton(Icon.MORE, "Exercise options", Card, size = 40) { menu = i }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Chip("Rest: ${if (step.rest == 0) "off" else "${step.rest}s"}", false) { resting = i }
+                            Chip("Note", false) { noting = if (i in noting) noting - i else noting + i }
+                        }
+                        if (i in noting || step.note.isNotEmpty()) BasicTextField(
+                            step.note, { setItem(i, step.copy(note = it)) },
+                            Modifier.fillMaxWidth().background(Mist, RoundedCornerShape(12.dp)).padding(12.dp),
+                            textStyle = TextStyle(Ink, 14.sp), cursorBrush = SolidColor(Cobalt),
+                            decorationBox = { field -> Box { if (step.note.isEmpty()) Text("Note", color = Quiet); field() } },
+                        )
+                        SetTable(step.sets, { setItem(i, step.copy(sets = it)) }, previous) { ticked ->
+                            confirmFinish = false
+                            val end = if (step.rest > 0) System.currentTimeMillis() + step.rest * 1000L else 0L
+                            val new = workout.items.mapIndexed { j, s -> if (i == j) step.copy(sets = ticked) else s }
+                            onChange(workout.copy(items = new, restEnd = end))
+                        }
+                    }
+                }
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Chip("+ Add exercise", false, Modifier.fillMaxWidth(), idle = Card, onClick = onAddExercise)
+                        Chip(if (confirmDiscard) "Tap again to discard" else "Discard workout", confirmDiscard, Modifier.fillMaxWidth(), Coral) {
+                            if (confirmDiscard) onDiscard() else confirmDiscard = true
+                        }
+                    }
+                }
+            }
+            val left = (workout.restEnd - now + 999) / 1000
+            if (left > 0) Row(
+                Modifier.fillMaxWidth().padding(12.dp).background(Card, CircleShape).padding(8.dp),
+                Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+            ) {
+                Text("Rest ${left}s", Modifier.weight(1f).padding(start = 12.dp), Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Chip("−15", false) { onChange(workout.copy(restEnd = workout.restEnd - 15000)) }
+                Chip("+15", false) { onChange(workout.copy(restEnd = workout.restEnd + 15000)) }
+                Chip("Skip", true, color = Cobalt) { onChange(workout.copy(restEnd = 0)) }
+            }
+        }
+        val chosen = menu?.let { workout.items.getOrNull(it) }
+        val at = menu ?: 0
+        fun close() {
+            menu = null
+            noting = emptySet()
+        }
+        if (chosen != null) Sheet(byId[chosen.id]?.name ?: chosen.id, { menu = null }) {
+            if (chosen.sets.size > 1) Choice("Remove last set", false) { setItem(at, chosen.copy(sets = chosen.sets.dropLast(1))); close() }
+            if (at > 0) Choice("Move up", false) { setItems(workout.items.toMutableList().also { it.add(at - 1, it.removeAt(at)) }); close() }
+            Choice("Skip this exercise", false) { setItems(workout.items.filterIndexed { j, _ -> j != at }); close() }
+        }
+        val timed = resting?.let { workout.items.getOrNull(it) }
+        val timedAt = resting ?: 0
+        if (timed != null) Sheet("Rest between sets", { resting = null }) {
+            for (s in Rests) Choice(if (s == 0) "Off" else "$s seconds", timed.rest == s) {
+                setItem(timedAt, timed.copy(rest = s))
+                resting = null
+            }
+        }
+    }
+}

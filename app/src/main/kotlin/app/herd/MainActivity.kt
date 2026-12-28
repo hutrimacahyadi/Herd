@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -81,7 +82,10 @@ private fun Herd(library: ExerciseLibrary) {
     var gear by remember { mutableStateOf<String?>(null) }
     var tab by remember { mutableStateOf(Tab.EXERCISES) }
     var adding by remember { mutableStateOf<Exercise?>(null) }
-    var workout by remember { mutableStateOf<Workout?>(null) }
+    var logging by remember { mutableStateOf(false) }
+    var planning by remember { mutableStateOf(false) }
+    var extending by remember { mutableStateOf(false) }
+    var summary by remember { mutableStateOf<String?>(null) }
     var opened by remember { mutableStateOf<Int?>(null) }
     var picking by remember { mutableStateOf<Int?>(null) }
     var sheet by remember { mutableStateOf<String?>(null) }
@@ -99,11 +103,24 @@ private fun Herd(library: ExerciseLibrary) {
         programs = new
         saved.save(new)
     }
+    var workout by remember { mutableStateOf(saved.workout()) }
+    val logList = rememberLazyListState()
+    fun train(new: Workout?) {
+        workout = new
+        saved.save(new)
+    }
+    fun start(index: Int) {
+        // A workout that is already running is shown, not replaced.
+        if (workout == null) programs.getOrNull(index)?.let { train(it.begin(index)) }
+        logging = true
+    }
     fun toggleFavorite(id: String) {
         favorites = if (id in favorites) favorites - id else favorites + id
         saved.edit().putStringSet("favorites", favorites).apply()
     }
-    fun newStep(id: String) = Step(id, saved.getInt("sets", 3), saved.getInt("reps", 10), saved.getInt("rest", 60))
+    fun newStep(id: String) = Step(
+        id, List(saved.getInt("sets", 3)) { SetRow(reps = saved.getInt("reps", 10).toString()) }, saved.getInt("rest", 60),
+    )
     fun setSex(new: ExerciseSex) {
         sex = new
         saved.edit().putBoolean("female", new == ExerciseSex.FEMALE).apply()
@@ -217,8 +234,8 @@ private fun Herd(library: ExerciseLibrary) {
                     onAdd = { adding = it }, onBrowse = { tab = Tab.EXERCISES },
                 )
                 Tab.PROGRAMS -> ProgramsScreen(
-                    programs, exercises, workout, opened, { opened = it }, ::keep, { workout = it },
-                    onPick = { picking = it }, onForm = { open = it }, content, padding,
+                    programs, exercises, opened, { opened = it }, ::keep, ::start,
+                    onPick = { picking = it }, onForm = { open = it }, onPlan = { planning = true }, content, padding,
                 )
                 Tab.SETTINGS -> SettingsScreen(saved, sex, ::setSex, content, padding)
             }
@@ -245,8 +262,8 @@ private fun Herd(library: ExerciseLibrary) {
                         removed = null
                     }
                 }
-                if (workout != null && tab != Tab.PROGRAMS) Chip("Workout running. Tap to resume", true, Modifier.fillMaxWidth(), Cobalt) {
-                    tab = Tab.PROGRAMS
+                if (workout != null) Chip("Workout running. Tap to resume", true, Modifier.fillMaxWidth(), Cobalt) {
+                    logging = true
                 }
                 Box(Modifier.fillMaxWidth().glass(behind, CircleShape)) {
                     NavItems(tab, Updater.available) { tab = it }
@@ -272,6 +289,28 @@ private fun Herd(library: ExerciseLibrary) {
                 }
             }
         }
+        val running = workout
+        if (running != null && logging && open == null) WorkoutScreen(
+            running, exercises, saved, logList,
+            onChange = ::train, onForm = { open = it }, onAddExercise = { extending = true },
+            onMinimize = { logging = false },
+            onDiscard = { train(null); logging = false },
+            onFinish = {
+                keep(saved.finish(running, programs))
+                summary = running.report()
+                train(null)
+                logging = false
+            },
+        )
+        if (extending && open == null) ExercisePicker(exercises, "workout", { extending = false }) { ids ->
+            workout?.let { now -> train(now.copy(items = now.items + ids.map(::newStep))) }
+            extending = false
+        }
+        if (planning) PlannerScreen(exercises, sex, ::setSex, { planning = false }) { plan ->
+            keep(programs + plan)
+            planning = false
+        }
+        summary?.let { text -> Sheet("Workout done", { summary = null }) { Text(text, color = Quiet) } }
         adding?.let { exercise ->
             BackHandler { adding = null }
             Column(

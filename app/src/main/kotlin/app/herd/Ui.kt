@@ -57,7 +57,7 @@ fun Chip(text: String, active: Boolean, modifier: Modifier = Modifier, color: Co
 }
 
 enum class Icon { BACK, PREVIOUS, NEXT, PLAY, PAUSE, MALE, FEMALE, BODY, WARNING, HEART, HEART_FULL, CLOSE, PLUS,
-    DUMBBELL, CALENDAR, GEAR, DOWN, UP, RIGHT, CHECK }
+    DUMBBELL, CALENDAR, GEAR, DOWN, UP, RIGHT, CHECK, CLOCK, MORE }
 
 @Composable
 fun IconButton(icon: Icon, label: String, fill: Color = Mist, tint: Color = Ink, size: Int = 52, onClick: () -> Unit) {
@@ -111,6 +111,8 @@ fun Glyph(icon: Icon, tint: Color, size: Int = 20) {
                 Icon.UP -> { line(5f, 12f, 10f, 7f); line(10f, 7f, 15f, 12f) }
                 Icon.RIGHT -> { line(8f, 5f, 13f, 10f); line(13f, 10f, 8f, 15f) }
                 Icon.CHECK -> { line(4f, 10.5f, 8f, 14.5f); line(8f, 14.5f, 16f, 6f) }
+                Icon.CLOCK -> { ring(10f, 10f, 7.5f); line(10f, 10f, 10f, 6f); line(10f, 10f, 13f, 12f) }
+                Icon.MORE -> { line(10f, 4f, 10f, 4f); line(10f, 10f, 10f, 10f); line(10f, 16f, 10f, 16f) }
                 Icon.PLUS -> { line(10f, 4f, 10f, 16f); line(4f, 10f, 16f, 10f) }
                 Icon.CLOSE -> { line(5f, 5f, 15f, 15f); line(15f, 5f, 5f, 15f) }
                 Icon.MALE -> { ring(8f, 12f, 5f); line(12f, 8f, 17f, 3f); line(12f, 3f, 17f, 3f); line(17f, 3f, 17f, 8f) }
