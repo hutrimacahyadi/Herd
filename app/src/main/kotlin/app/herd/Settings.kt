@@ -1,5 +1,11 @@
 package app.herd
 
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
 import android.Manifest
 import android.app.TimePickerDialog
 import android.content.Context
@@ -37,6 +43,16 @@ private fun <T> Segments(options: List<Pair<String, T>>, chosen: T, onChoose: (T
 }
 
 @Composable
+fun SwitchRow(title: String, detail: String, on: Boolean, onChange: (Boolean) -> Unit) =
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            Text(detail, color = Quiet, fontSize = 13.sp)
+        }
+        Switch(on, onChange, colors = SwitchDefaults.colors(checkedTrackColor = Cobalt))
+    }
+
+@Composable
 fun SettingsScreen(
     saved: SharedPreferences, modifier: Modifier, padding: PaddingValues,
 ) {
@@ -67,18 +83,23 @@ fun SettingsScreen(
         }
         Panel {
             Heading("Notifications")
-            Text("Daily workout reminder", color = Quiet, fontSize = 13.sp)
-            Segments(listOf("Off" to false, "On" to true), remind) { on ->
+            SwitchRow("Daily workout reminder", if (remind) "On, every day" else "Off", remind) { on ->
                 val needs = on && Build.VERSION.SDK_INT >= 33 &&
                     context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 if (needs) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else { blocked = false; setRemind(on) }
             }
-            if (remind) Action("Remind me at %02d:%02d".format(at / 60, at % 60), Modifier.fillMaxWidth()) {
-                pickTime(context, at) {
-                    at = it
-                    keep("remindAt", it)
-                    Reminder.schedule(context)
-                }
+            if (remind) Row(
+                Modifier.fillMaxWidth().press {
+                    pickTime(context, at) {
+                        at = it
+                        keep("remindAt", it)
+                        Reminder.schedule(context)
+                    }
+                }.background(Mist, RoundedCornerShape(16.dp)).padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Reminder time", Modifier.weight(1f), color = Ink, fontSize = 15.sp)
+                Text("%02d:%02d".format(at / 60, at % 60), color = Cobalt, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             }
             if (blocked) Text("Notifications are blocked. Allow them for Herd in Android settings.", color = Coral, fontSize = 13.sp)
         }

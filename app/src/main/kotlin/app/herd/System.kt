@@ -1,5 +1,11 @@
 package app.herd
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import java.text.DateFormat
+import java.util.Date
 import android.app.*
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -58,16 +64,27 @@ private const val WRITE = "android.permission.health.WRITE_EXERCISE"
 
 object Health {
     fun write(context: Context, record: Record) {
-        if (Build.VERSION.SDK_INT < 34 || context.checkSelfPermission(WRITE) != PackageManager.PERMISSION_GRANTED) return
-        if (!context.getSharedPreferences("herd", Context.MODE_PRIVATE).getBoolean("health", false)) return
-        val session = ExerciseSessionRecord.Builder(
-            Metadata.Builder().build(), Instant.ofEpochMilli(record.start), Instant.ofEpochMilli(record.end),
-            ExerciseSessionType.EXERCISE_SESSION_TYPE_STRENGTH_TRAINING,
-        ).setTitle(record.name).build()
+        if (context.getSharedPreferences("herd", Context.MODE_PRIVATE).getBoolean("health", false)) send(context, listOf(record))
+    }
+
+    fun allowed(context: Context) = Build.VERSION.SDK_INT >= 34 && context.checkSelfPermission(WRITE) == PackageManager.PERMISSION_GRANTED
+
+    /** The client id makes a second upload of the same workout replace it, not add a copy. */
+    fun send(context: Context, records: List<Record>, onDone: () -> Unit = {}) {
+        if (Build.VERSION.SDK_INT < 34 || !allowed(context) || records.isEmpty()) return
+        val sessions = records.filter { it.end > it.start }.map {
+            ExerciseSessionRecord.Builder(
+                Metadata.Builder().setClientRecordId("herd-${it.start}").build(), Instant.ofEpochMilli(it.start), Instant.ofEpochMilli(it.end),
+                ExerciseSessionType.EXERCISE_SESSION_TYPE_STRENGTH_TRAINING,
+            ).setTitle(it.name).build()
+        }
         context.getSystemService(HealthConnectManager::class.java).insertRecords(
-            listOf(session), context.mainExecutor,
+            sessions, context.mainExecutor,
             object : OutcomeReceiver<InsertRecordsResponse, HealthConnectException> {
-                override fun onResult(result: InsertRecordsResponse) {}
+                override fun onResult(result: InsertRecordsResponse) {
+                    context.getSharedPreferences("herd", Context.MODE_PRIVATE).edit().putLong("healthSync", System.currentTimeMillis()).apply()
+                    onDone()
+                }
                 override fun onError(error: HealthConnectException) {
                     android.widget.Toast.makeText(context, "Health Connect sync failed", android.widget.Toast.LENGTH_SHORT).show()
                 }
@@ -79,16 +96,32 @@ object Health {
 @Composable
 fun HealthPanel(saved: SharedPreferences) {
     val context = LocalContext.current
-    var on by remember { mutableStateOf(saved.getBoolean("health", false)) }
+    var on by remember { mutableStateOf(saved.getBoolean("health", false) && Health.allowed(context)) }
+    var synced by remember { mutableLongStateOf(saved.getLong("healthSync", 0)) }
+    val history = remember { saved.history() }
     fun set(new: Boolean) {
         on = new
         saved.edit().putBoolean("health", new).apply()
     }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { set(it) }
     Panel {
-        if (Build.VERSION.SDK_INT < 34) Text("Health Connect needs Android 14 or newer.", color = Quiet)
-        else Action(if (on) "Health Connect: on" else "Sync workouts to Health Connect", style = Style.SECONDARY) {
-            if (on) set(false) else ask.launch(WRITE)
+        Text("Health Connect", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        if (Build.VERSION.SDK_INT < 34) Text("Needs Android 14 or newer.", color = Quiet, fontSize = 13.sp)
+        else {
+            SwitchRow("Sync workouts", if (on) "New workouts are sent when you finish" else "Off", on) {
+                if (!it) set(false) else ask.launch(WRITE)
+            }
+            Text("Sent: workout name, start and end time, as strength training. Sets and weights are not sent.", color = Quiet, fontSize = 13.sp)
+            val last = if (synced == 0L) "Never" else DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(synced))
+            Text("Last sync: $last\nWorkouts on this phone: ${history.size}", color = Ink, fontSize = 14.sp)
+            if (on) Action("Send past workouts", Modifier.fillMaxWidth()) {
+                Health.send(context, history) { synced = System.currentTimeMillis() }
+            }
+            Action("Manage Health Connect access", Modifier.fillMaxWidth(), Style.NEUTRAL) {
+                runCatching {
+                    context.startActivity(Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS").putExtra(Intent.EXTRA_PACKAGE_NAME, context.packageName))
+                }
+            }
         }
     }
 }

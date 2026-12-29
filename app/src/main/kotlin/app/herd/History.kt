@@ -1,5 +1,14 @@
 package app.herd
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import android.content.SharedPreferences
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -95,15 +104,44 @@ private fun Muscles(history: List<Record>, exercises: List<Exercise>) {
         for (m in byId[step.id]?.muscles.orEmpty()) total[m.name]?.let { total[m.name] = it + sets * m.share.toDouble() }
     }
     val most = maxOf(total.values.max(), 1.0)
+    val trained = total.count { it.value > 0 }
     Panel {
-        Text("Sets in the last 7 days", color = Quiet, fontSize = 13.sp)
-        for ((name, sets) in total.entries.sortedByDescending { it.value }) Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(name, Modifier.width(96.dp), color = if (sets == 0.0) Coral else Ink, fontSize = 13.sp)
-            Box(Modifier.weight(1f)) { Box(Modifier.fillMaxWidth((sets / most).toFloat()).height(10.dp).background(Cobalt)) }
-            Text("%.1f".format(sets), Modifier.width(44.dp).padding(start = 8.dp), color = Quiet, fontSize = 12.sp)
+        Text("Last 7 days", color = Quiet, fontSize = 13.sp)
+        Text("$trained of ${total.size} muscles trained", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Box(Modifier.fillMaxWidth().height(10.dp).background(Mist, CircleShape)) {
+            Box(Modifier.fillMaxWidth(trained / total.size.toFloat()).fillMaxHeight().background(Cobalt, CircleShape))
+        }
+        Text("The ring compares each muscle with your most trained one. Numbers are sets.", color = Quiet, fontSize = 12.sp)
+    }
+    for ((group, muscles) in Groups) Panel {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Picture("group-$group", Modifier.size(32.dp))
+            Text(group, Modifier.weight(1f).padding(start = 8.dp), color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text("${muscles.sumOf { total[it] ?: 0.0 }.sets()} sets", color = Quiet, fontSize = 13.sp)
+        }
+        for (row in muscles.chunked(4)) Row(Modifier.fillMaxWidth()) {
+            for (name in row) {
+                val sets = total[name] ?: 0.0
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    val track = Mist
+                    val fill = Cobalt
+                    Box(Modifier.size(64.dp), Alignment.Center) {
+                        Canvas(Modifier.fillMaxSize().padding(3.dp)) {
+                            drawArc(track, 0f, 360f, false, style = Stroke(5.dp.toPx()))
+                            drawArc(fill, -90f, (360 * sets / most).toFloat(), false, style = Stroke(5.dp.toPx(), cap = StrokeCap.Round))
+                        }
+                        Picture("muscle-$name", Modifier.size(44.dp).clip(CircleShape).alpha(if (sets > 0) 1f else 0.35f))
+                    }
+                    Text(name, color = if (sets > 0) Ink else Quiet, fontSize = 11.sp, maxLines = 1)
+                    Text(sets.sets(), color = if (sets > 0) Cobalt else Coral, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
 }
+
+private fun Double.sets() = "%.1f".format(this).removeSuffix(".0").removeSuffix(",0")
 
 /** This week's workouts and minutes, for the header. Follows edits and deletes. */
 @Composable
@@ -147,13 +185,15 @@ fun HistoryScreen(saved: SharedPreferences, exercises: List<Exercise>, modifier:
     var open by remember { mutableStateOf<String?>(null) }
     fun show(p: Boolean, m: Boolean, c: Boolean) { progress = p; muscles = m; calendar = c; open = null }
     Column(modifier.verticalScroll(rememberScrollState()).padding(padding), Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip("Workouts", !progress && !muscles && !calendar, Modifier.weight(1f), Cobalt, Card) { show(false, false, false) }
-            Chip("Calendar", calendar, Modifier.weight(1f), Cobalt, Card) { show(false, false, true) }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip("Progress", progress, Modifier.weight(1f), Cobalt, Card) { show(true, false, false) }
-            Chip("Muscles", muscles, Modifier.weight(1f), Cobalt, Card) { show(false, true, false) }
+        Row(Modifier.fillMaxWidth().background(Card, CircleShape).padding(4.dp)) {
+            val at = if (calendar) 1 else if (progress) 2 else if (muscles) 3 else 0
+            listOf("Workouts", "Calendar", "Progress", "Muscles").forEachIndexed { n, label ->
+                Box(
+                    Modifier.weight(1f).press { show(n == 2, n == 3, n == 1) }.background(if (at == n) Cobalt else Card, CircleShape)
+                        .semantics { selected = at == n }.height(40.dp),
+                    Alignment.Center,
+                ) { Text(label, color = if (at == n) Color.White else Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
+            }
         }
         if (history.isEmpty()) Text("Finish a workout and it shows up here.", color = Quiet)
         if (calendar) CalendarView(history.filter { it.items.isNotEmpty() })
