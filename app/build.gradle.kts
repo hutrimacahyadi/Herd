@@ -42,6 +42,7 @@ android {
 dependencies {
     implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
     implementation("com.google.firebase:firebase-ai")
+    implementation("com.google.firebase:firebase-appcheck-playintegrity")
     implementation(project(":player"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)

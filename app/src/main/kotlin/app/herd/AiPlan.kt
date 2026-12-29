@@ -15,7 +15,7 @@ import com.google.firebase.ai.type.GenerativeBackend
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 
-private const val MODEL = "gemini-3.5-flash"
+private const val MODEL = "gemini-3.8-flash"
 
 private suspend fun askPlan(exercises: List<Exercise>, goal: String, band: String, days: Int, home: Boolean): List<Program> {
     val usable = if (!home) exercises else exercises.filter { e ->
