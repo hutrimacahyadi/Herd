@@ -14,7 +14,7 @@ import java.net.URL
 
 /** Looks for a newer release, downloads it and hands it to Android to install. */
 object Updater {
-    var label by mutableStateOf("Check update")
+    var label by mutableStateOf("Cek pembaruan")
         private set
     private var apk by mutableStateOf<String?>(null)
     val available get() = apk != null
@@ -29,7 +29,7 @@ object Updater {
         apk = if (build > BuildConfig.VERSION_CODE) {
             release.getJSONArray("assets").getJSONObject(0).getString("browser_download_url")
         } else null
-        label = if (apk != null) "Update to build $build" else "Up to date"
+        label = if (apk != null) "Update to build $build" else "Sudah versi terbaru"
     }
 
     fun tap(context: Context) {

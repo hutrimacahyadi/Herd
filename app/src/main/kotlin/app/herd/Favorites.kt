@@ -30,9 +30,9 @@ fun FavoritesScreen(
     LazyColumn(modifier, contentPadding = padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (favorites.isEmpty()) item {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 48.dp), Arrangement.spacedBy(16.dp)) {
-                Text("No favorites yet", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("Tap the heart on any exercise to keep it here.", color = Quiet, fontSize = 15.sp)
-                Action("Browse exercises", Modifier.fillMaxWidth(), Style.PRIMARY, onClick = onBrowse)
+                Text("Belum ada favorit", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("Ketuk ikon hati pada latihan untuk menyimpannya di sini.", color = Quiet, fontSize = 15.sp)
+                Action("Jelajahi latihan", Modifier.fillMaxWidth(), Style.PRIMARY, onClick = onBrowse)
             }
         } else if (sections.size > 1) item {
             GroupRow(group, Groups.keys.filter { it in sections }) { chosen = it }
@@ -59,8 +59,8 @@ fun FavoritesScreen(
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Action("Add to program", Modifier.weight(1f)) { onAdd(e) }
-                        IconButton(Icon.HEART_FULL, "Remove from favorites", tint = Coral, size = 48) { onRemove(e) }
+                        Action("Tambah ke program", Modifier.weight(1f)) { onAdd(e) }
+                        IconButton(Icon.HEART_FULL, "Hapus dari favorit", tint = Coral, size = 48) { onRemove(e) }
                     }
                 }
             }

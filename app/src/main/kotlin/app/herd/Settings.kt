@@ -77,13 +77,13 @@ fun SettingsScreen(
 
     Column(modifier.verticalScroll(rememberScrollState()).padding(padding), Arrangement.spacedBy(8.dp)) {
         Panel {
-            Heading("App update")
+            Heading("Pembaruan aplikasi")
             Text("Installed version ${BuildConfig.VERSION_NAME}", color = Quiet, fontSize = 13.sp)
             Action(Updater.label, Modifier.fillMaxWidth(), if (Updater.available) Style.PRIMARY else Style.SECONDARY, !Updater.working) { Updater.tap(context) }
         }
         Panel {
-            Heading("Notifications")
-            SwitchRow("Daily workout reminder", if (remind) "On, every day" else "Off", remind) { on ->
+            Heading("Notifikasi")
+            SwitchRow("Pengingat latihan harian", if (remind) "Aktif, setiap hari" else "Mati", remind) { on ->
                 val needs = on && Build.VERSION.SDK_INT >= 33 &&
                     context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 if (needs) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else { blocked = false; setRemind(on) }
@@ -98,24 +98,24 @@ fun SettingsScreen(
                 }.background(Mist, RoundedCornerShape(16.dp)).padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Reminder time", Modifier.weight(1f), color = Ink, fontSize = 15.sp)
+                Text("Jam pengingat", Modifier.weight(1f), color = Ink, fontSize = 15.sp)
                 Text("%02d:%02d".format(at / 60, at % 60), color = Cobalt, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             }
             if (blocked) Text("Notifications are blocked. Allow them for Herd in Android settings.", color = Coral, fontSize = 13.sp)
         }
         HealthPanel(saved)
         Panel {
-            Heading("Theme")
-            Segments(listOf("System" to "system", "Light" to "light", "Dark" to "dark"), Theme) {
+            Heading("Tema")
+            Segments(listOf("Sistem" to "system", "Terang" to "light", "Gelap" to "dark"), Theme) {
                 Theme = it
                 saved.edit().putString("theme", it).apply()
             }
         }
         Panel {
-            Heading("Defaults for new program exercises")
-            Stepper("Sets", sets, 1, 1) { sets = it; keep("sets", it) }
+            Heading("Bawaan untuk latihan program baru")
+            Stepper("Set", sets, 1, 1) { sets = it; keep("sets", it) }
             Stepper("Reps", reps, 1, 1) { reps = it; keep("reps", it) }
-            Stepper("Rest (seconds)", rest, 15, 0) { rest = it; keep("rest", it) }
+            Stepper("Istirahat (detik)", rest, 15, 0) { rest = it; keep("rest", it) }
         }
     }
 }

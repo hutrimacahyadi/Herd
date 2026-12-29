@@ -46,7 +46,7 @@ object RestTimer {
 class RestReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val manager = context.getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel("rest", "Rest timer", NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null) })
+        manager.createNotificationChannel(NotificationChannel("rest", "Timer istirahat", NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null) })
         manager.notify(2, Notification.Builder(context, "rest").setSmallIcon(R.drawable.ic_mark).setContentTitle("Rest is over")
             .setContentIntent(open(context)).setAutoCancel(true).setTimeoutAfter(60000).build())
         val result = goAsync()
@@ -108,7 +108,7 @@ fun HealthPanel(saved: SharedPreferences) {
         Text("Health Connect", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         if (Build.VERSION.SDK_INT < 34) Text("Needs Android 14 or newer.", color = Quiet, fontSize = 13.sp)
         else {
-            SwitchRow("Sync workouts", if (on) "New workouts are sent when you finish" else "Off", on) {
+            SwitchRow("Sync workouts", if (on) "New workouts are sent when you finish" else "Mati", on) {
                 if (!it) set(false) else ask.launch(WRITE)
             }
             Text("Sent: workout name, start and end time, as strength training. Sets and weights are not sent.", color = Quiet, fontSize = 13.sp)

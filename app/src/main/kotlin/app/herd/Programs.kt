@@ -108,7 +108,7 @@ fun NewProgram(onCreate: (String) -> Unit) {
             textStyle = TextStyle(Ink, 16.sp), singleLine = true, cursorBrush = SolidColor(Cobalt),
             decorationBox = { field -> Box { if (name.isEmpty()) Text("Program name, e.g. Push Day", color = Quiet); field() } },
         )
-        Action("Create program", Modifier.fillMaxWidth(), Style.PRIMARY, name.isNotBlank()) {
+        Action("Buat program", Modifier.fillMaxWidth(), Style.PRIMARY, name.isNotBlank()) {
             onCreate(name.trim())
             name = ""
         }
@@ -148,14 +148,14 @@ fun ProgramsScreen(
                         fun set(new: Step) = update(program.steps.toMutableList().also { it[i] = new })
                         ModeButton(step) { set(it) }
                         SetTable(step.sets, { set(step.copy(sets = it)) }, mode = step.mode)
-                        Stepper("Rest (seconds)", step.rest, 15, 0) { set(step.copy(rest = it)) }
-                        if (exercise != null) Action("Watch form", Modifier.fillMaxWidth()) { onForm(exercise) }
+                        Stepper("Istirahat (detik)", step.rest, 15, 0) { set(step.copy(rest = it)) }
+                        if (exercise != null) Action("Lihat gerakan", Modifier.fillMaxWidth()) { onForm(exercise) }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Action("Move up", Modifier.weight(1f), Style.NEUTRAL, i > 0) {
+                            Action("Naikkan", Modifier.weight(1f), Style.NEUTRAL, i > 0) {
                                 update(program.steps.toMutableList().also { it.add(i - 1, it.removeAt(i)) })
                                 editing = i - 1
                             }
-                            Action("Remove", Modifier.weight(1f), Style.DANGER) {
+                            Action("Hapus", Modifier.weight(1f), Style.DANGER) {
                                 update(program.steps.filterIndexed { j, _ -> j != i })
                                 editing = null
                             }
@@ -163,10 +163,10 @@ fun ProgramsScreen(
                     }
                 }
             }
-            Action("+ Add exercises", Modifier.fillMaxWidth(), if (program.steps.isEmpty()) Style.PRIMARY else Style.SECONDARY) { onPick(index) }
-            if (program.steps.isNotEmpty()) Action("Start workout", Modifier.fillMaxWidth(), Style.PRIMARY) { onStart(index) }
+            Action("+ Tambah latihan", Modifier.fillMaxWidth(), if (program.steps.isEmpty()) Style.PRIMARY else Style.SECONDARY) { onPick(index) }
+            if (program.steps.isNotEmpty()) Action("Mulai latihan", Modifier.fillMaxWidth(), Style.PRIMARY) { onStart(index) }
             // Deleting takes two taps.
-            Action(if (deleting) "Tap again to delete" else "Delete program", Modifier.fillMaxWidth(), Style.DANGER) {
+            Action(if (deleting) "Ketuk lagi untuk hapus" else "Hapus program", Modifier.fillMaxWidth(), Style.DANGER) {
                 if (deleting) {
                     onOpened(null)
                     onChange(programs.filterIndexed { i, _ -> i != index })
@@ -174,8 +174,8 @@ fun ProgramsScreen(
             }
         } else {
             var creating by remember { mutableStateOf(false) }
-            Action("Suggest a program for me", Modifier.fillMaxWidth(), Style.PRIMARY, onClick = onPlan)
-            Action("Start empty workout", Modifier.fillMaxWidth()) { onStart(-1) }
+            Action("Sarankan program untuk saya", Modifier.fillMaxWidth(), Style.PRIMARY, onClick = onPlan)
+            Action("Mulai latihan kosong", Modifier.fillMaxWidth()) { onStart(-1) }
             programs.forEachIndexed { i, p ->
                 Panel {
                     Row(Modifier.fillMaxWidth().press { onOpened(i) }, verticalAlignment = Alignment.CenterVertically) {
@@ -189,15 +189,15 @@ fun ProgramsScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             for (step in p.steps.take(5)) Picture(step.id, Modifier.size(48.dp).clip(CircleShape).background(Mist))
                         }
-                        Action("Start workout", Modifier.fillMaxWidth()) { onStart(i) }
-                    } else Action("+ Add exercises", Modifier.fillMaxWidth()) { onOpened(i); onPick(i) }
+                        Action("Mulai latihan", Modifier.fillMaxWidth()) { onStart(i) }
+                    } else Action("+ Tambah latihan", Modifier.fillMaxWidth()) { onOpened(i); onPick(i) }
                 }
             }
             if (creating) NewProgram {
                 creating = false
                 onChange(programs + Program(it))
                 onOpened(programs.size)
-            } else Action("+ New empty program", Modifier.fillMaxWidth(), Style.NEUTRAL) { creating = true }
+            } else Action("+ Program kosong baru", Modifier.fillMaxWidth(), Style.NEUTRAL) { creating = true }
         }
     }
 }

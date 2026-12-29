@@ -106,7 +106,7 @@ private fun Muscles(history: List<Record>, exercises: List<Exercise>) {
     val most = maxOf(total.values.max(), 1.0)
     val trained = total.count { it.value > 0 }
     Panel {
-        Text("Last 7 days", color = Quiet, fontSize = 13.sp)
+        Text("7 hari terakhir", color = Quiet, fontSize = 13.sp)
         Text("$trained of ${total.size} muscles trained", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Box(Modifier.fillMaxWidth().height(10.dp).background(Mist, CircleShape)) {
             Box(Modifier.fillMaxWidth(trained / total.size.toFloat()).fillMaxHeight().background(Cobalt, CircleShape))
@@ -187,7 +187,7 @@ fun HistoryScreen(saved: SharedPreferences, exercises: List<Exercise>, modifier:
     Column(modifier.verticalScroll(rememberScrollState()).padding(padding), Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth().background(Card, CircleShape).padding(4.dp)) {
             val at = if (calendar) 1 else if (progress) 2 else if (muscles) 3 else 0
-            listOf("Workouts", "Calendar", "Progress", "Muscles").forEachIndexed { n, label ->
+            listOf("Latihan selesai", "Kalender", "Perkembangan", "Otot").forEachIndexed { n, label ->
                 Box(
                     Modifier.weight(1f).press { show(n == 2, n == 3, n == 1) }.background(if (at == n) Cobalt else Card, CircleShape)
                         .semantics { selected = at == n }.height(40.dp),
@@ -195,7 +195,7 @@ fun HistoryScreen(saved: SharedPreferences, exercises: List<Exercise>, modifier:
                 ) { Text(label, color = if (at == n) Color.White else Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
             }
         }
-        if (history.isEmpty()) Text("Finish a workout and it shows up here.", color = Quiet)
+        if (history.isEmpty()) Text("Selesaikan latihan dan hasilnya muncul di sini.", color = Quiet)
         if (calendar) CalendarView(history.filter { it.items.isNotEmpty() })
         else if (muscles) Muscles(history, exercises)
         else if (!progress) for (r in history.asReversed()) Panel {
@@ -206,10 +206,10 @@ fun HistoryScreen(saved: SharedPreferences, exercises: List<Exercise>, modifier:
             }
             if (open == key) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Action(if (editing == r.start) "Done" else "Edit", Modifier.weight(1f), Style.NEUTRAL) {
+                    Action(if (editing == r.start) "Selesai" else "Ubah", Modifier.weight(1f), Style.NEUTRAL) {
                         editing = if (editing == r.start) null else r.start
                     }
-                    Action(if (deleting == r.start) "Tap again" else "Delete", Modifier.weight(1f), Style.DANGER) {
+                    Action(if (deleting == r.start) "Tap again" else "Hapus", Modifier.weight(1f), Style.DANGER) {
                         if (deleting == r.start) {
                             deleting = null
                             store(history.filter { it.start != r.start }, r)

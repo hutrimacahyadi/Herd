@@ -46,8 +46,8 @@ fun CalendarView(history: List<Record>) {
         Row(Modifier.fillMaxWidth()) {
             for ((label, value) in listOf(
                 "Week streak" to streak(byDay.keys),
-                "This week" to history.count { it.day().week() == today.week() },
-                "This month" to history.count { YearMonth.from(it.day()) == YearMonth.from(today) },
+                "Minggu ini" to history.count { it.day().week() == today.week() },
+                "Bulan ini" to history.count { YearMonth.from(it.day()) == YearMonth.from(today) },
             )) Column(Modifier.weight(1f)) {
                 Text(label, color = Quiet, fontSize = 12.sp)
                 Text("$value", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)

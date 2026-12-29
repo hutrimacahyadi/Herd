@@ -15,11 +15,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 enum class Tab(val label: String, val icon: Icon) {
-    HOME("Home", Icon.HOME),
-    EXERCISES("Exercises", Icon.DUMBBELL),
-    PROGRAMS("Programs", Icon.CALENDAR),
-    HISTORY("History", Icon.CLOCK),
-    SETTINGS("Settings", Icon.GEAR),
+    HOME("Beranda", Icon.HOME),
+    EXERCISES("Latihan", Icon.DUMBBELL),
+    PROGRAMS("Program", Icon.CALENDAR),
+    HISTORY("Riwayat", Icon.CLOCK),
+    SETTINGS("Pengaturan", Icon.GEAR),
 }
 
 /** The icons inside the floating pill. A dot on Settings means there is an update. */

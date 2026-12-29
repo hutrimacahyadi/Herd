@@ -53,7 +53,7 @@ fun ExerciseScreen(
                 onMuscle = { muscle = it }, onFrame = { frame = it }, onError = { error = true },
             )
             Column(Modifier.align(Alignment.TopEnd).padding(12.dp), Arrangement.spacedBy(10.dp)) {
-                IconButton(Icon.BODY, "Working muscles", if (panel == Icon.BODY) Cobalt else Glass, if (panel == Icon.BODY) Color.White else Ink) {
+                IconButton(Icon.BODY, "Otot yang bekerja", if (panel == Icon.BODY) Cobalt else Glass, if (panel == Icon.BODY) Color.White else Ink) {
                     panel = if (panel == Icon.BODY) null else Icon.BODY
                     muscle = 0
                     mistake = null
@@ -61,7 +61,7 @@ fun ExerciseScreen(
                 }
                 IconButton(Icon.CLOCK, "History and note", Glass, Ink) { log = true }
                 if (exercise.mistakes.isNotEmpty()) {
-                    IconButton(Icon.WARNING, "Common mistakes", if (panel == Icon.WARNING) Coral else Glass, if (panel == Icon.WARNING) Color.White else Coral) {
+                    IconButton(Icon.WARNING, "Kesalahan umum", if (panel == Icon.WARNING) Coral else Glass, if (panel == Icon.WARNING) Color.White else Coral) {
                         val open = panel != Icon.WARNING
                         panel = if (open) Icon.WARNING else null
                         mistake = if (open) exercise.mistakes.first() else null
@@ -76,7 +76,7 @@ fun ExerciseScreen(
     val dock: @Composable (Modifier) -> Unit = { modifier ->
         Column(modifier.background(Card, RoundedCornerShape(28.dp)).padding(vertical = 14.dp), Arrangement.spacedBy(10.dp)) {
             if (panel == null && similar.isNotEmpty()) {
-                Text("Similar exercises", Modifier.padding(horizontal = 16.dp), color = Quiet, fontSize = 13.sp)
+                Text("Latihan serupa", Modifier.padding(horizontal = 16.dp), color = Quiet, fontSize = 13.sp)
                 Scroller { for (item in similar) Chip(item.name, false) { onOpen(item) } }
             }
             if (panel == Icon.BODY) Scroller {
@@ -86,8 +86,8 @@ fun ExerciseScreen(
             }
             if (panel == Icon.WARNING) {
                 Row(Modifier.padding(horizontal = 16.dp).background(Mist, CircleShape).padding(4.dp)) {
-                    Chip("Correct form", !wrong, Modifier.weight(1f), color = Mint) { wrong = false }
-                    Chip("Wrong form", wrong, Modifier.weight(1f), color = Coral) { wrong = true }
+                    Chip("Gerakan benar", !wrong, Modifier.weight(1f), color = Mint) { wrong = false }
+                    Chip("Gerakan salah", wrong, Modifier.weight(1f), color = Coral) { wrong = true }
                 }
                 Scroller {
                     for (item in exercise.mistakes) {
@@ -129,10 +129,10 @@ fun ExerciseScreen(
                 maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
             IconButton(
-                if (favorite) Icon.HEART_FULL else Icon.HEART, if (favorite) "Remove from favorites" else "Add to favorites",
+                if (favorite) Icon.HEART_FULL else Icon.HEART, if (favorite) "Hapus dari favorit" else "Tambah ke favorit",
                 Card, if (favorite) Coral else Ink, onClick = onFavorite,
             )
-            IconButton(Icon.PLUS, "Add to program", Card, onClick = onAdd)
+            IconButton(Icon.PLUS, "Tambah ke program", Card, onClick = onAdd)
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             // Phones stack the stage above the controls. Landscape puts them side by side.

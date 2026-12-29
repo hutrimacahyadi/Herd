@@ -40,7 +40,7 @@ object Reminder {
         manager.notify(
             1,
             Notification.Builder(context, "reminder").setSmallIcon(R.drawable.ic_mark)
-                .setContentTitle("Time to work out").setContentText("Open Herd and start your program.")
+                .setContentTitle("Waktunya latihan").setContentText("Buka Herd dan mulai programmu.")
                 .setContentIntent(open).setAutoCancel(true).build(),
         )
     }
