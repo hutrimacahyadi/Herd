@@ -15,8 +15,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 enum class Tab(val label: String, val icon: Icon) {
+    HOME("Home", Icon.HOME),
     EXERCISES("Exercises", Icon.DUMBBELL),
-    FAVORITES("Favorites", Icon.HEART),
     PROGRAMS("Programs", Icon.CALENDAR),
     HISTORY("History", Icon.CLOCK),
     SETTINGS("Settings", Icon.GEAR),
