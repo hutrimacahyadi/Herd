@@ -185,7 +185,7 @@ private fun Herd(library: ExerciseLibrary) {
                 Tab.HOME -> {
                     // Read again when a workout ends, which is when the history grows.
                     val history = remember(workout == null) { saved.history() }
-                    HomeScreen(saved, history, programs, exercises, ::start, { tab = Tab.PROGRAMS }, content, padding)
+                    HomeScreen(saved, history, programs, exercises, ::start, { tab = Tab.PROGRAMS }, content, padding) { keep(programs + it) }
                 }
                 Tab.EXERCISES -> LazyVerticalGrid(
                     GridCells.Adaptive(156.dp), content, state = list, contentPadding = padding,

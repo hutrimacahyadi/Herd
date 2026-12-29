@@ -28,7 +28,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import java.time.Instant
-import java.util.Calendar
 
 private fun open(context: Context) = PendingIntent.getActivity(context, 2, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
 
@@ -119,8 +118,14 @@ fun HealthPanel(saved: SharedPreferences) {
                 Health.send(context, history) { synced = System.currentTimeMillis() }
             }
             Action("Manage Health Connect access", Modifier.fillMaxWidth(), Style.NEUTRAL) {
-                runCatching {
-                    context.startActivity(Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS").putExtra(Intent.EXTRA_PACKAGE_NAME, context.packageName))
+                // Some phones refuse the first screen, so fall back to the next one.
+                val screens = listOf(
+                    Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS").putExtra(Intent.EXTRA_PACKAGE_NAME, context.packageName),
+                    Intent("android.health.connect.action.HEALTH_HOME_SETTINGS"),
+                    Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null)),
+                )
+                if (screens.none { runCatching { context.startActivity(it) }.isSuccess }) {
+                    android.widget.Toast.makeText(context, tr("Couldn't open settings", "Pengaturan tidak bisa dibuka"), android.widget.Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -132,16 +137,13 @@ class LogWidget : AppWidgetProvider() {
 
     companion object {
         fun refresh(context: Context) {
+            loadLang(context)
             val history = context.getSharedPreferences("herd", Context.MODE_PRIVATE).history()
-            val week = Calendar.getInstance().apply {
-                firstDayOfWeek = Calendar.MONDAY
-                set(Calendar.DAY_OF_WEEK, Calendar.MONDAY)
-                set(Calendar.HOUR_OF_DAY, 0)
-                set(Calendar.MINUTE, 0)
-            }.timeInMillis
+            val days = history.map { it.day() }.toSet()
+            val thisWeek = history.count { it.day().week() == java.time.LocalDate.now().week() }
             val views = RemoteViews(context.packageName, R.layout.widget)
-            views.setTextViewText(R.id.week, "${history.count { it.start >= week }} workouts this week")
-            views.setTextViewText(R.id.last, history.lastOrNull()?.let { "Last: ${it.name}" } ?: "No workout yet")
+            views.setTextViewText(R.id.week, tr("🔥 ${streak(days)}-week streak", "🔥 Streak ${streak(days)} minggu"))
+            views.setTextViewText(R.id.last, tr("$thisWeek workouts this week", "$thisWeek latihan minggu ini"))
             views.setOnClickPendingIntent(R.id.root, open(context))
             AppWidgetManager.getInstance(context).updateAppWidget(ComponentName(context, LogWidget::class.java), views)
         }

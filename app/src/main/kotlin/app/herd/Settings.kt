@@ -36,7 +36,7 @@ var Theme by mutableStateOf("system")
 private fun Heading(text: String) = Text(text, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
 
 @Composable
-private fun <T> Segments(options: List<Pair<String, T>>, chosen: T, onChoose: (T) -> Unit) {
+fun <T> Segments(options: List<Pair<String, T>>, chosen: T, onChoose: (T) -> Unit) {
     Row(Modifier.background(Mist, CircleShape).padding(4.dp), Arrangement.spacedBy(4.dp)) {
         for ((label, value) in options) Chip(label, value == chosen, Modifier.weight(1f), Cobalt) { onChoose(value) }
     }

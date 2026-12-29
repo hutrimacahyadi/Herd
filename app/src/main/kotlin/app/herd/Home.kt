@@ -69,6 +69,7 @@ private fun Bar(part: Float) = Box(Modifier.fillMaxWidth().height(10.dp).backgro
 fun HomeScreen(
     saved: SharedPreferences, history: List<Record>, programs: List<Program>, exercises: List<Exercise>,
     onStart: (Int) -> Unit, onPrograms: () -> Unit, modifier: Modifier, padding: PaddingValues,
+    onAdd: (List<Program>) -> Unit,
 ) {
     val names = remember(exercises) { exercises.associate { it.id to it.name } }
     val trained = history.filter { it.items.isNotEmpty() }
@@ -138,7 +139,13 @@ fun HomeScreen(
             }
         }
 
+        RecoveryPanel(trained, exercises)
+
+        BadgePanel(trained)
+
         WeightPanel(saved)
+
+        NutritionPanel(saved, exercises, onAdd)
 
         Panel {
             val days = trained.map { it.day() }.toSet()
