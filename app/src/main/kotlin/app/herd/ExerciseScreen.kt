@@ -41,6 +41,7 @@ fun ExerciseScreen(
     var wrong by remember(exercise) { mutableStateOf(false) }
     var error by remember(exercise, sex) { mutableStateOf(false) }
 
+    var log by remember(exercise) { mutableStateOf(false) }
     var panel by remember(exercise) { mutableStateOf<Icon?>(null) }
 
     val stage: @Composable (Modifier) -> Unit = { modifier ->
@@ -58,6 +59,7 @@ fun ExerciseScreen(
                     mistake = null
                     wrong = false
                 }
+                IconButton(Icon.CLOCK, "History and note", Glass, Ink) { log = true }
                 if (exercise.mistakes.isNotEmpty()) {
                     IconButton(Icon.WARNING, "Common mistakes", if (panel == Icon.WARNING) Coral else Glass, if (panel == Icon.WARNING) Color.White else Coral) {
                         val open = panel != Icon.WARNING
@@ -143,6 +145,7 @@ fun ExerciseScreen(
             }
         }
     }
+    if (log) Sheet(exercise.name, { log = false }) { ExerciseLog(exercise.id) }
 }
 
 @Composable

@@ -289,6 +289,8 @@ fun WorkoutScreen(
                             textStyle = TextStyle(Ink, 14.sp), cursorBrush = SolidColor(Cobalt),
                             decorationBox = { field -> Box { if (step.note.isEmpty()) Text("Note", color = Quiet); field() } },
                         )
+                        val pinned = remember(step.id) { saved.getString("note:${step.id}", "").orEmpty() }
+                        if (pinned.isNotEmpty()) Text(pinned, color = Cobalt, fontSize = 13.sp)
                         val next = remember(step.id) { saved.suggestion(workout.program, step.id) }
                         if (next != null && step.mode == "") {
                             val kg = next.toString().removeSuffix(".0")

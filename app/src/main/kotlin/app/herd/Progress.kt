@@ -14,6 +14,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.text.DateFormat
 import java.util.Date
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 
 private fun String.amount() = replace(',', '.').toDoubleOrNull() ?: 0.0
 private fun Double.short() = "%.1f".format(this).removeSuffix(".0").removeSuffix(",0")
@@ -78,4 +84,25 @@ fun ExerciseProgress(history: List<Record>, id: String, mode: String) {
         Text(day.format(Date(date)), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Text(sets.joinToString("\n") { it.label(mode) }, color = Quiet, fontSize = 13.sp)
     }
+}
+
+/** The note that stays with an exercise in every program, then its records and sessions. */
+@Composable
+fun ExerciseLog(id: String) {
+    val context = LocalContext.current
+    val saved: SharedPreferences = remember { context.getSharedPreferences("herd", Context.MODE_PRIVATE) }
+    val history = remember(id) { saved.history() }
+    var note by remember(id) { mutableStateOf(saved.getString("note:$id", "").orEmpty()) }
+    BasicTextField(
+        note, {
+            note = it
+            saved.edit().putString("note:$id", it).apply()
+        },
+        Modifier.fillMaxWidth().background(Mist, RoundedCornerShape(12.dp)).padding(12.dp),
+        textStyle = TextStyle(Ink, 14.sp), cursorBrush = SolidColor(Cobalt),
+        decorationBox = { field -> Box { if (note.isEmpty()) Text("Pinned note, e.g. seat position 3", color = Quiet, fontSize = 14.sp); field() } },
+    )
+    val modes = history.flatMap { it.items }.filter { it.id == id }.map { it.mode }.distinct()
+    if (modes.isEmpty()) Text("No sessions yet. Finish a workout with this exercise to see it here.", color = Quiet, fontSize = 13.sp)
+    for (mode in modes) ExerciseProgress(history, id, mode)
 }
