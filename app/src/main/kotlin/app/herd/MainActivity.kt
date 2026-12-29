@@ -52,6 +52,7 @@ class MainActivity : ComponentActivity() {
         val library = ExerciseLibrary(assets)
         Updater.check()
         val saved = getSharedPreferences("herd", Context.MODE_PRIVATE)
+        Lang = saved.getString("lang", "id") ?: "id"
         Theme = saved.getString("theme", "system") ?: "system"
         Reminder.schedule(this)
         setContent {
@@ -197,19 +198,19 @@ private fun Herd(library: ExerciseLibrary) {
                                 group = it
                                 part = null
                             }
-                            Chip(if (liked) "Menampilkan favorit. Ketuk untuk semua" else "Tampilkan favorit", liked, Modifier.fillMaxWidth(), Cobalt, Card) { liked = !liked }
+                            Chip(if (liked) tr("Showing favorites. Tap for all", "Menampilkan favorit. Ketuk untuk semua") else tr("Show favorites", "Tampilkan favorit"), liked, Modifier.fillMaxWidth(), Cobalt, Card) { liked = !liked }
                             // A line about the filters only when some are on.
                             val on = listOfNotNull(part, gear)
                             if (on.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("${on.joinToString(", ")} · ${shown.size} results", Modifier.weight(1f), color = Quiet, fontSize = 13.sp)
-                                Action("Reset", style = Style.NEUTRAL) {
+                                Action(tr("Reset", "Reset"), style = Style.NEUTRAL) {
                                     part = null
                                     gear = null
                                 }
                             }
                             if (shown.isEmpty()) {
-                                Text(if (exercises.isEmpty()) "Memuat latihan" else "Tidak ditemukan. Coba kata atau filter lain.", color = Quiet)
-                                if (exercises.isNotEmpty()) Action("Hapus filter") {
+                                Text(if (exercises.isEmpty()) tr("Loading exercises", "Memuat latihan") else tr("No match. Try another search or filter.", "Tidak ditemukan. Coba kata atau filter lain."), color = Quiet)
+                                if (exercises.isNotEmpty()) Action(tr("Clear filters", "Hapus filter")) {
                                     search = ""
                                     group = null
                                     part = null
@@ -227,7 +228,7 @@ private fun Herd(library: ExerciseLibrary) {
                                 Box(Modifier.align(Alignment.TopEnd)) {
                                     IconButton(
                                         if (liked) Icon.HEART_FULL else Icon.HEART,
-                                        if (liked) "Hapus dari favorit" else "Tambah ke favorit",
+                                        if (liked) tr("Remove from favorites", "Hapus dari favorit") else tr("Add to favorites", "Tambah ke favorit"),
                                         tint = if (liked) Coral else Quiet, size = 40,
                                     ) { toggleFavorite(item.id) }
                                 }
@@ -256,7 +257,7 @@ private fun Herd(library: ExerciseLibrary) {
                     Spacer(Modifier.width(8.dp))
                     Box {
                         val active = part != null || gear != null
-                        IconButton(Icon.FILTER, "Filter", if (active) Cobalt else Card, if (active) Color.White else Ink) { sheet = true }
+                        IconButton(Icon.FILTER, tr("Filters", "Filter"), if (active) Cobalt else Card, if (active) Color.White else Ink) { sheet = true }
                     }
                 } else Column(Modifier.heightIn(min = 52.dp), Arrangement.Center) {
                     Text(tab.label, color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Black)
@@ -271,12 +272,12 @@ private fun Herd(library: ExerciseLibrary) {
                 Arrangement.spacedBy(8.dp),
             ) {
                 removed?.let { gone ->
-                    Chip("Dihapus. Ketuk untuk batalkan", false, Modifier.fillMaxWidth(), idle = Card) {
+                    Chip(tr("Removed. Tap to undo", "Dihapus. Ketuk untuk batalkan"), false, Modifier.fillMaxWidth(), idle = Card) {
                         if (gone.id !in favorites) toggleFavorite(gone.id)
                         removed = null
                     }
                 }
-                if (workout != null) Action("Latihan berjalan. Ketuk untuk lanjut", Modifier.fillMaxWidth(), Style.PRIMARY) {
+                if (workout != null) Action(tr("Workout running. Tap to resume", "Latihan berjalan. Ketuk untuk lanjut"), Modifier.fillMaxWidth(), Style.PRIMARY) {
                     logging = true
                 }
                 Box(Modifier.fillMaxWidth().glass(behind, CircleShape)) {
@@ -286,24 +287,24 @@ private fun Herd(library: ExerciseLibrary) {
             if (sheet) {
                 BackHandler { sheet = false }
                 // Stays open, so both filters can be set in one visit.
-                Sheet("Filter", { sheet = false }) {
+                Sheet(tr("Filters", "Filter"), { sheet = false }) {
                     group?.let { chosen ->
-                        Text("Otot", color = Quiet, fontSize = 13.sp)
+                        Text(tr("Muscle", "Otot"), color = Quiet, fontSize = 13.sp)
                         Choice("All ${chosen.lowercase()}", part == null) { part = null }
                         for (name in partsOf(chosen)) {
                             val count = exercises.count { it.isIn(name) && (gear == null || it.equipment == gear) }
                             if (count > 0) Choice(name, part == name, "$count") { part = name }
                         }
                     }
-                    Text("Alat", Modifier.padding(top = 8.dp), color = Quiet, fontSize = 13.sp)
-                    Choice("Semua alat", gear == null) { gear = null }
+                    Text(tr("Equipment", "Alat"), Modifier.padding(top = 8.dp), color = Quiet, fontSize = 13.sp)
+                    Choice(tr("Any equipment", "Semua alat"), gear == null) { gear = null }
                     for (name in Equipment) {
                         val count = exercises.count { e ->
                             e.equipment == name && (part?.let { e.isIn(it) } ?: group?.let { e.isInGroup(it) } ?: true)
                         }
                         if (count > 0) Choice(name, gear == name, "$count") { gear = name }
                     }
-                    Action("Tampilkan ${shown.size} latihan", Modifier.fillMaxWidth().padding(top = 8.dp), Style.PRIMARY) { sheet = false }
+                    Action(tr("Show ${shown.size} exercises", "Tampilkan ${shown.size} latihan"), Modifier.fillMaxWidth().padding(top = 8.dp), Style.PRIMARY) { sheet = false }
                 }
             }
         }
@@ -332,7 +333,7 @@ private fun Herd(library: ExerciseLibrary) {
             keep(programs + plan)
             planning = false
         }
-        summary?.let { text -> Sheet("Latihan selesai", { summary = null }) { Text(text, color = Quiet) } }
+        summary?.let { text -> Sheet(tr("Workout done", "Latihan selesai"), { summary = null }) { Text(text, color = Quiet) } }
         adding?.let { exercise ->
             BackHandler { adding = null }
             Column(
@@ -343,16 +344,16 @@ private fun Herd(library: ExerciseLibrary) {
                 programs.forEachIndexed { i, program ->
                     Chip(program.name, false, Modifier.fillMaxWidth(), idle = Card) {
                         keep(programs.mapIndexed { j, p -> if (i == j) p.copy(steps = p.steps + newStep(exercise.id)) else p })
-                        Toast.makeText(context, "Ditambahkan ke ${program.name}", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, tr("Added to ${program.name}", "Ditambahkan ke ${program.name}"), Toast.LENGTH_SHORT).show()
                         adding = null
                     }
                 }
                 NewProgram {
                     keep(programs + Program(it, listOf(newStep(exercise.id))))
-                    Toast.makeText(context, "Ditambahkan ke $it", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, tr("Added to $it", "Ditambahkan ke $it"), Toast.LENGTH_SHORT).show()
                     adding = null
                 }
-                Action("Batal", Modifier.fillMaxWidth(), Style.NEUTRAL) { adding = null }
+                Action(tr("Cancel", "Batal"), Modifier.fillMaxWidth(), Style.NEUTRAL) { adding = null }
             }
         }
         picking?.let { index ->

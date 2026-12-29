@@ -80,24 +80,24 @@ fun HomeScreen(
 
     Column(modifier.verticalScroll(rememberScrollState()).padding(padding), Arrangement.spacedBy(8.dp)) {
         Panel {
-            Heading("Rencana hari ini")
+            Heading(tr("Today's plan", "Rencana hari ini"))
             Text(plan.note, color = Quiet, fontSize = 13.sp)
             if (program != null) {
                 Text(program.name, color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Black)
-                Text("${program.steps.size} latihan, sekitar ${program.minutes()} mnt", color = Quiet, fontSize = 13.sp)
+                Text(tr("${program.steps.size} exercises, about ${program.minutes()} min", "${program.steps.size} latihan, sekitar ${program.minutes()} mnt"), color = Quiet, fontSize = 13.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (step in program.steps.take(5)) Picture(step.id, Modifier.size(48.dp).clip(CircleShape).background(Mist))
                 }
-                Action("Mulai latihan", Modifier.fillMaxWidth(), Style.PRIMARY) { onStart(plan.index) }
-            } else if (programs.none { it.steps.isNotEmpty() }) Action("Buat program", Modifier.fillMaxWidth(), Style.PRIMARY, onClick = onPrograms)
-            Action("Mulai latihan kosong", Modifier.fillMaxWidth()) { onStart(-1) }
+                Action(tr("Start workout", "Mulai latihan"), Modifier.fillMaxWidth(), Style.PRIMARY) { onStart(plan.index) }
+            } else if (programs.none { it.steps.isNotEmpty() }) Action(tr("Create a program", "Buat program"), Modifier.fillMaxWidth(), Style.PRIMARY, onClick = onPrograms)
+            Action(tr("Start empty workout", "Mulai latihan kosong"), Modifier.fillMaxWidth()) { onStart(-1) }
         }
 
         if (program != null) Panel {
-            Heading("Target hari ini")
+            Heading(tr("Today's target", "Target hari ini"))
             val planned = program.steps.sumOf { s -> s.sets.count { it.type != "W" } }
             val done = trained.filter { it.day() == date }.sets()
-            Text("$done dari $planned set selesai", color = Quiet, fontSize = 13.sp)
+            Text(tr("$done of $planned sets done", "$done dari $planned set selesai"), color = Quiet, fontSize = 13.sp)
             Bar(done / maxOf(planned, 1).toFloat())
             for (step in program.steps) {
                 val working = step.sets.filter { it.type != "W" }.ifEmpty { step.sets }
@@ -119,17 +119,17 @@ fun HomeScreen(
         }
 
         Panel {
-            Heading("Perkembangan")
+            Heading(tr("Progress", "Perkembangan"))
             val before = trained.filter { it.day().week() == monday.minusWeeks(1) }
             Row(Modifier.fillMaxWidth()) {
-                Number("Latihan selesai", "${thisWeek.size}", Modifier.weight(1f))
-                Number("Set", "${thisWeek.sets()}", Modifier.weight(1f))
-                Number("Volume", "${thisWeek.volume().toLong()} kg", Modifier.weight(1.4f))
+                Number(tr("Workouts", "Latihan selesai"), "${thisWeek.size}", Modifier.weight(1f))
+                Number(tr("Sets", "Set"), "${thisWeek.sets()}", Modifier.weight(1f))
+                Number(tr("Volume", "Volume"), "${thisWeek.volume().toLong()} kg", Modifier.weight(1.4f))
             }
-            Text("Minggu lalu: ${before.size} latihan, ${before.sets()} set, ${before.volume().toLong()} kg", color = Quiet, fontSize = 12.sp)
+            Text(tr("Last week: ${before.size} workouts, ${before.sets()} sets, ${before.volume().toLong()} kg", "Minggu lalu: ${before.size} latihan, ${before.sets()} set, ${before.volume().toLong()} kg"), color = Quiet, fontSize = 12.sp)
             val weeks = (5L downTo 0L).map { ago -> trained.filter { it.day().week() == monday.minusWeeks(ago) }.volume() }
             val top = maxOf(weeks.max(), 1.0)
-            Text("Volume, 6 minggu terakhir", color = Quiet, fontSize = 12.sp)
+            Text(tr("Volume, last 6 weeks", "Volume, 6 minggu terakhir"), color = Quiet, fontSize = 12.sp)
             Row(Modifier.fillMaxWidth().height(72.dp), Arrangement.spacedBy(6.dp), Alignment.Bottom) {
                 for (v in weeks) Box(
                     Modifier.weight(1f).fillMaxHeight((v / top).toFloat().coerceIn(0.03f, 1f))
@@ -144,7 +144,7 @@ fun HomeScreen(
             val days = trained.map { it.day() }.toSet()
             val scheduled = programs.map { it.name.take(3) }.filter { it in listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun") }.distinct().size
             var goal by remember { mutableIntStateOf(saved.getInt("weeklyTarget", if (scheduled > 0) scheduled else 3)) }
-            Heading("Streak mingguan: ${streak(days)} minggu")
+            Heading(tr("Weekly streak: ${streak(days)} weeks", "Streak mingguan: ${streak(days)} minggu"))
             Row(Modifier.fillMaxWidth()) {
                 for (i in 0L..6L) {
                     val day = monday.plusDays(i)
@@ -159,9 +159,9 @@ fun HomeScreen(
                     }
                 }
             }
-            Text("${days.count { it.week() == monday }} dari $goal hari latihan minggu ini", color = Quiet, fontSize = 13.sp)
+            Text(tr("${days.count { it.week() == monday }} of $goal training days this week", "${days.count { it.week() == monday }} dari $goal hari latihan minggu ini"), color = Quiet, fontSize = 13.sp)
             Bar(days.count { it.week() == monday } / goal.toFloat())
-            Stepper("Target mingguan (hari)", goal, 1, 1) {
+            Stepper(tr("Weekly target (days)", "Target mingguan (hari)"), goal, 1, 1) {
                 goal = it.coerceAtMost(7)
                 saved.edit().putInt("weeklyTarget", goal).apply()
             }

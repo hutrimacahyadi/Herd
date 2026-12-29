@@ -32,7 +32,7 @@ private fun metrics(mode: String, weighted: Boolean): List<Metric> = when {
     weighted -> listOf(
         Metric("Top weight", "kg") { s -> s.maxOf { it.kg.amount() } },
         Metric("Est. 1RM", "kg") { s -> s.maxOf { it.kg.amount() * (1 + it.reps.amount() / 30) } },
-        Metric("Volume", "kg") { s -> s.sumOf { it.kg.amount() * it.reps.amount() } },
+        Metric(tr("Volume", "Volume"), "kg") { s -> s.sumOf { it.kg.amount() * it.reps.amount() } },
     )
     else -> listOf(
         Metric("Most reps", "reps") { s -> s.maxOf { it.reps.amount() } },

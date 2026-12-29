@@ -79,7 +79,7 @@ private val Kits = mapOf(
 private class Goal(val sets: Int, val reps: Int, val rest: Int, val about: String)
 
 private val Goals = mapOf(
-    "Otot" to Goal(3, 10, 90, "Pick a weight that leaves 1 to 3 reps in you."),
+    tr("Muscle", "Otot") to Goal(3, 10, 90, "Pick a weight that leaves 1 to 3 reps in you."),
     "Strength" to Goal(3, 5, 150, "Heavy, about 80% of your one-rep max. Warm up first."),
     "Fitness" to Goal(2, 12, 60, "Moderate weight and steady form."),
 )
@@ -138,7 +138,7 @@ fun PlannerScreen(
 ) {
     var focus by remember { mutableStateOf("Balanced") }
     var days by remember { mutableIntStateOf(3) }
-    var goal by remember { mutableStateOf("Otot") }
+    var goal by remember { mutableStateOf(tr("Muscle", "Otot")) }
     var kit by remember { mutableStateOf("Full gym") }
     var shift by remember { mutableIntStateOf(0) }
     val week = remember(exercises, days, focus, kit, goal, shift) {
@@ -148,14 +148,14 @@ fun PlannerScreen(
     BackHandler(onBack = onClose)
     Column(Modifier.fillMaxSize().background(Mist).pointerInput(Unit) {}.safeDrawingPadding().padding(12.dp), Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Sarankan program", Modifier.weight(1f), color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(tr("Suggest a program", "Sarankan program"), Modifier.weight(1f), color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             IconButton(Icon.CLOSE, "Close", Card, size = 44, onClick = onClose)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
             Options("Focus", Focus.keys, focus) { focus = it }
             Options("Goal", Goals.keys, goal) { goal = it }
             Options("Days a week", Weeks.keys.map { "$it" }, "$days") { days = it.toInt() }
-            Options("Alat", Kits.keys, kit) { kit = it }
+            Options(tr("Equipment", "Alat"), Kits.keys, kit) { kit = it }
             Text(Goals.getValue(goal).about, color = Quiet, fontSize = 13.sp)
             for (program in week) Panel {
                 Text(program.name, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)

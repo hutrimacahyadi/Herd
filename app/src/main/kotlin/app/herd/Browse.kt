@@ -34,10 +34,10 @@ fun SearchField(value: String, modifier: Modifier = Modifier, fill: Color = Glas
         textStyle = TextStyle(Ink, 16.sp), singleLine = true, cursorBrush = SolidColor(Cobalt),
         decorationBox = { field ->
             Box(Modifier.background(fill, CircleShape).heightIn(min = 52.dp).padding(horizontal = 22.dp), Alignment.CenterStart) {
-                if (value.isEmpty()) Text("Cari latihan", color = Quiet, fontSize = 16.sp)
+                if (value.isEmpty()) Text(tr("Search exercises", "Cari latihan"), color = Quiet, fontSize = 16.sp)
                 Box(Modifier.fillMaxWidth().padding(end = 36.dp)) { field() }
                 if (value.isNotEmpty()) Box(Modifier.align(Alignment.CenterEnd).offset(x = 14.dp)) {
-                    IconButton(Icon.CLOSE, "Hapus pencarian", size = 40) { onChange("") }
+                    IconButton(Icon.CLOSE, tr("Clear search", "Hapus pencarian"), size = 40) { onChange("") }
                 }
             }
         },

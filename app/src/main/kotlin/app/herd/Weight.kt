@@ -26,13 +26,13 @@ fun WeightPanel(saved: SharedPreferences) {
     var all by remember { mutableStateOf(parse(saved.getString("weights", "") ?: "")) }
     var input by remember { mutableStateOf("") }
     Panel {
-        Text("Berat badan", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        if (all.isEmpty()) Text("Belum ada catatan.", color = Quiet, fontSize = 13.sp)
+        Text(tr("Body weight", "Berat badan"), color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        if (all.isEmpty()) Text(tr("No entries yet.", "Belum ada catatan."), color = Quiet, fontSize = 13.sp)
         else {
             val last = all.getValue(all.lastKey())
             val change = last - all.getValue(all.firstKey())
             Text("$last kg", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Black)
-            Text("Perubahan sejak ${all.firstKey()}: ${"%+.1f".format(change)} kg", color = Quiet, fontSize = 13.sp)
+            Text(tr("Change since ${all.firstKey()}: ${"%+.1f".format(change)} kg", "Perubahan sejak ${all.firstKey()}: ${"%+.1f".format(change)} kg"), color = Quiet, fontSize = 13.sp)
             val shown = all.values.toList().takeLast(14)
             val low = shown.min()
             val range = maxOf(shown.max() - low, 1f)
@@ -48,9 +48,9 @@ fun WeightPanel(saved: SharedPreferences) {
             Modifier.fillMaxWidth().background(Mist, RoundedCornerShape(12.dp)).padding(14.dp),
             textStyle = TextStyle(color = Ink, fontSize = 16.sp), singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            decorationBox = { field -> Box { if (input.isEmpty()) Text("Berat hari ini (kg)", color = Quiet); field() } },
+            decorationBox = { field -> Box { if (input.isEmpty()) Text(tr("Today's weight (kg)", "Berat hari ini (kg)"), color = Quiet); field() } },
         )
-        Action("Simpan", Modifier.fillMaxWidth(), Style.PRIMARY) {
+        Action(tr("Save", "Simpan"), Modifier.fillMaxWidth(), Style.PRIMARY) {
             val kg = input.replace(',', '.').toFloatOrNull()
             if (kg != null && kg in 20f..400f) {
                 all = java.util.TreeMap(all).apply { put(LocalDate.now().toString(), kg) }

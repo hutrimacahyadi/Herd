@@ -202,7 +202,7 @@ fun SetTable(sets: List<SetRow>, onChange: (List<SetRow>) -> Unit, previous: Lis
             }
         }
         // A new set starts with the weight and reps of the one before it.
-        Action("+ Tambah set", Modifier.fillMaxWidth()) { onChange(sets + (sets.lastOrNull()?.copy(done = false) ?: SetRow())) }
+        Action(tr("+ Add set", "+ Tambah set"), Modifier.fillMaxWidth()) { onChange(sets + (sets.lastOrNull()?.copy(done = false) ?: SetRow())) }
     }
 }
 
@@ -245,15 +245,15 @@ fun WorkoutScreen(
                 IconButton(Icon.DOWN, "Minimize", Card, onClick = onMinimize)
                 Text(workout.name, Modifier.weight(1f), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 IconButton(Icon.CLOCK, "Start rest timer", Card) { rest(saved.getInt("rest", 60)) }
-                Action(if (confirmFinish) "Nothing ticked. Finish?" else "Selesai", style = if (workout.sets > 0) Style.PRIMARY else Style.SECONDARY) {
+                Action(if (confirmFinish) "Nothing ticked. Finish?" else tr("Finish", "Selesai"), style = if (workout.sets > 0) Style.PRIMARY else Style.SECONDARY) {
                     if (workout.sets > 0 || confirmFinish) onFinish() else confirmFinish = true
                 }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 8.dp)) {
                 for ((label, value) in listOf(
                     "Duration" to duration(workout.start, now),
-                    "Volume" to "${workout.volume.toLong()} kg",
-                    "Set" to "${workout.sets}",
+                    tr("Volume", "Volume") to "${workout.volume.toLong()} kg",
+                    tr("Sets", "Set") to "${workout.sets}",
                 )) Column(Modifier.weight(1f)) {
                     Text(label, color = Quiet, fontSize = 12.sp)
                     Text(value, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
@@ -281,13 +281,13 @@ fun WorkoutScreen(
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Action("Rest: ${if (step.rest == 0) "off" else "${step.rest}s"}", style = Style.NEUTRAL) { resting = i }
-                            Action("Catatan", style = Style.NEUTRAL) { noting = if (i in noting) noting - i else noting + i }
+                            Action(tr("Note", "Catatan"), style = Style.NEUTRAL) { noting = if (i in noting) noting - i else noting + i }
                         }
                         if (i in noting || step.note.isNotEmpty()) BasicTextField(
                             step.note, { setItem(i, step.copy(note = it)) },
                             Modifier.fillMaxWidth().background(Mist, RoundedCornerShape(12.dp)).padding(12.dp),
                             textStyle = TextStyle(Ink, 14.sp), cursorBrush = SolidColor(Cobalt),
-                            decorationBox = { field -> Box { if (step.note.isEmpty()) Text("Catatan", color = Quiet); field() } },
+                            decorationBox = { field -> Box { if (step.note.isEmpty()) Text(tr("Note", "Catatan"), color = Quiet); field() } },
                         )
                         val pinned = remember(step.id) { saved.getString("note:${step.id}", "").orEmpty() }
                         if (pinned.isNotEmpty()) Text(pinned, color = Cobalt, fontSize = 13.sp)
@@ -311,8 +311,8 @@ fun WorkoutScreen(
                 }
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Action("+ Tambah latihan", Modifier.fillMaxWidth(), onClick = onAddExercise)
-                        Action(if (confirmDiscard) "Ketuk lagi untuk buang" else "Buang latihan", Modifier.fillMaxWidth(), Style.DANGER) {
+                        Action(tr("+ Add exercise", "+ Tambah latihan"), Modifier.fillMaxWidth(), onClick = onAddExercise)
+                        Action(if (confirmDiscard) tr("Tap again to discard", "Ketuk lagi untuk buang") else tr("Discard workout", "Buang latihan"), Modifier.fillMaxWidth(), Style.DANGER) {
                             if (confirmDiscard) onDiscard() else confirmDiscard = true
                         }
                     }
@@ -326,7 +326,7 @@ fun WorkoutScreen(
                 Text("Rest ${left}s", Modifier.weight(1f).padding(start = 12.dp), Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Action("−15", style = Style.NEUTRAL) { onChange(workout.copy(restEnd = workout.restEnd - 15000)) }
                 Action("+15", style = Style.NEUTRAL) { onChange(workout.copy(restEnd = workout.restEnd + 15000)) }
-                Action("Lewati", style = Style.PRIMARY) { onChange(workout.copy(restEnd = 0)) }
+                Action(tr("Skip", "Lewati"), style = Style.PRIMARY) { onChange(workout.copy(restEnd = 0)) }
             }
         }
         val chosen = menu?.let { workout.items.getOrNull(it) }
@@ -336,10 +336,10 @@ fun WorkoutScreen(
             noting = emptySet()
         }
         if (chosen != null) Sheet(byId[chosen.id]?.name ?: chosen.id, { menu = null }) {
-            if (chosen.sets.size > 1) Choice("Hapus set terakhir", false) { setItem(at, chosen.copy(sets = chosen.sets.dropLast(1))); close() }
-            if (at > 0) Choice("Naikkan", false) { setItems(workout.items.toMutableList().also { it.add(at - 1, it.removeAt(at)) }); close() }
-            Choice("Ganti latihan", false) { swapping = at; close() }
-            Choice("Lewati latihan ini", false) { setItems(workout.items.filterIndexed { j, _ -> j != at }); close() }
+            if (chosen.sets.size > 1) Choice(tr("Remove last set", "Hapus set terakhir"), false) { setItem(at, chosen.copy(sets = chosen.sets.dropLast(1))); close() }
+            if (at > 0) Choice(tr("Move up", "Naikkan"), false) { setItems(workout.items.toMutableList().also { it.add(at - 1, it.removeAt(at)) }); close() }
+            Choice(tr("Replace exercise", "Ganti latihan"), false) { swapping = at; close() }
+            Choice(tr("Skip this exercise", "Lewati latihan ini"), false) { setItems(workout.items.filterIndexed { j, _ -> j != at }); close() }
         }
         val old = swapping?.let { workout.items.getOrNull(it) }
         val oldAt = swapping ?: 0
@@ -357,8 +357,8 @@ fun WorkoutScreen(
         }
         val timed = resting?.let { workout.items.getOrNull(it) }
         val timedAt = resting ?: 0
-        if (timed != null) Sheet("Istirahat antar set", { resting = null }) {
-            for (s in Rests) Choice(if (s == 0) "Mati" else "$s seconds", timed.rest == s) {
+        if (timed != null) Sheet(tr("Rest between sets", "Istirahat antar set"), { resting = null }) {
+            for (s in Rests) Choice(if (s == 0) tr("Off", "Mati") else "$s seconds", timed.rest == s) {
                 setItem(timedAt, timed.copy(rest = s))
                 resting = null
             }

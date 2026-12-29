@@ -40,7 +40,7 @@ object Reminder {
         manager.notify(
             1,
             Notification.Builder(context, "reminder").setSmallIcon(R.drawable.ic_mark)
-                .setContentTitle("Waktunya latihan").setContentText("Buka Herd dan mulai programmu.")
+                .setContentTitle(tr("Time to work out", "Waktunya latihan")).setContentText(tr("Open Herd and start your program.", "Buka Herd dan mulai programmu."))
                 .setContentIntent(open).setAutoCancel(true).build(),
         )
     }
@@ -51,6 +51,7 @@ object Reminder {
 /** Shows the reminder, and sets the next one. Also runs after a restart, which clears alarms. */
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        loadLang(context)
         if (Reminder.isShow(intent)) Reminder.show(context)
         Reminder.schedule(context)
     }

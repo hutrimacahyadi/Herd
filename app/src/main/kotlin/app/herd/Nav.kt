@@ -14,12 +14,20 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
-enum class Tab(val label: String, val icon: Icon) {
-    HOME("Beranda", Icon.HOME),
-    EXERCISES("Latihan", Icon.DUMBBELL),
-    PROGRAMS("Program", Icon.CALENDAR),
-    HISTORY("Riwayat", Icon.CLOCK),
-    SETTINGS("Pengaturan", Icon.GEAR),
+enum class Tab(val icon: Icon) {
+    HOME(Icon.HOME),
+    EXERCISES(Icon.DUMBBELL),
+    PROGRAMS(Icon.CALENDAR),
+    HISTORY(Icon.CLOCK),
+    SETTINGS(Icon.GEAR);
+
+    val label get() = when (this) {
+        HOME -> tr("Home", "Beranda")
+        EXERCISES -> tr("Exercises", "Latihan")
+        PROGRAMS -> tr("Programs", "Program")
+        HISTORY -> tr("History", "Riwayat")
+        SETTINGS -> tr("Settings", "Pengaturan")
+    }
 }
 
 /** The icons inside the floating pill. A dot on Settings means there is an update. */
