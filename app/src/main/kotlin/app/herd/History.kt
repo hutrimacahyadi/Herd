@@ -17,6 +17,7 @@ import app.herd.player.Exercise
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.DateFormat
+import java.util.Calendar
 import java.util.Date
 
 data class Record(val name: String, val start: Long, val end: Long, val items: List<Step>) {
@@ -102,6 +103,30 @@ private fun Muscles(history: List<Record>, exercises: List<Exercise>) {
             Text("%.1f".format(sets), Modifier.width(44.dp).padding(start = 8.dp), color = Quiet, fontSize = 12.sp)
         }
     }
+}
+
+/** This week's workouts and minutes, for the header. Follows edits and deletes. */
+@Composable
+fun WeekSummary(saved: SharedPreferences) {
+    var history by remember { mutableStateOf(saved.history()) }
+    DisposableEffect(saved) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "history") history = saved.history()
+        }
+        saved.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { saved.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    val monday = Calendar.getInstance().apply {
+        firstDayOfWeek = Calendar.MONDAY
+        set(Calendar.DAY_OF_WEEK, Calendar.MONDAY)
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+    val week = history.filter { it.start >= monday }
+    val minutes = week.sumOf { (it.end - it.start) / 60000 }
+    Text("${week.size} ${if (week.size == 1) "workout" else "workouts"} · $minutes min this week", color = Quiet, fontSize = 13.sp)
 }
 
 @Composable

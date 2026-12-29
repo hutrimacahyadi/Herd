@@ -80,7 +80,7 @@ private fun Herd(library: ExerciseLibrary) {
     var group by remember { mutableStateOf<String?>(null) }
     var part by remember { mutableStateOf<String?>(null) }
     var gear by remember { mutableStateOf<String?>(null) }
-    var tab by remember { mutableStateOf(Tab.HOME) }
+    var tab by remember { mutableStateOf(Tab.EXERCISES) }
     var adding by remember { mutableStateOf<Exercise?>(null) }
     var logging by remember { mutableStateOf(false) }
     var planning by remember { mutableStateOf(false) }
@@ -131,10 +131,9 @@ private fun Herd(library: ExerciseLibrary) {
         }
     }
     val list = rememberLazyGridState()
-    var liked by remember { mutableStateOf(false) }
-    val shown = remember(exercises, search, group, part, gear, liked, favorites) {
+    val shown = remember(exercises, search, group, part, gear) {
         exercises.filter { e ->
-            (!liked || e.id in favorites) && e.matches(search) && (gear == null || e.equipment == gear) &&
+            e.matches(search) && (gear == null || e.equipment == gear) &&
                 (part?.let { e.isIn(it) } ?: group?.let { e.isInGroup(it) } ?: true)
         }
     }
@@ -179,13 +178,8 @@ private fun Herd(library: ExerciseLibrary) {
             var bottom by remember { mutableIntStateOf(0) }
             val padding = with(density) { PaddingValues(12.dp, top.toDp() + 10.dp, 12.dp, bottom.toDp() + 10.dp) }
             val content = Modifier.fillMaxSize().glassSource(behind, Mist)
-            BackHandler(tab != Tab.HOME) { tab = Tab.HOME }
+            BackHandler(tab != Tab.EXERCISES) { tab = Tab.EXERCISES }
             when (tab) {
-                Tab.HOME -> {
-                    // Read again when a workout ends, which is when the history grows.
-                    val history = remember(workout == null) { saved.history() }
-                    HomeScreen(saved, history, programs, exercises, ::start, { tab = Tab.PROGRAMS }, content, padding)
-                }
                 Tab.EXERCISES -> LazyVerticalGrid(
                     GridCells.Adaptive(156.dp), content, state = list, contentPadding = padding,
                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -197,7 +191,6 @@ private fun Herd(library: ExerciseLibrary) {
                                 group = it
                                 part = null
                             }
-                            Chip(if (liked) "Showing favorites. Tap for all" else "Show favorites", liked, Modifier.fillMaxWidth(), Cobalt, Card) { liked = !liked }
                             // A line about the filters only when some are on.
                             val on = listOfNotNull(part, gear)
                             if (on.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -214,7 +207,6 @@ private fun Herd(library: ExerciseLibrary) {
                                     group = null
                                     part = null
                                     gear = null
-                                    liked = false
                                 }
                             }
                         }
@@ -237,6 +229,12 @@ private fun Herd(library: ExerciseLibrary) {
                         }
                     }
                 }
+                Tab.FAVORITES -> FavoritesScreen(
+                    remember(exercises, favorites) { exercises.filter { it.id in favorites } }, content, padding,
+                    onOpen = { open = it },
+                    onRemove = { toggleFavorite(it.id); removed = it },
+                    onAdd = { adding = it }, onBrowse = { tab = Tab.EXERCISES },
+                )
                 Tab.PROGRAMS -> ProgramsScreen(
                     programs, exercises, opened, { opened = it }, ::keep, ::start,
                     onPick = { picking = it }, onForm = { open = it }, onPlan = { planning = true }, content, padding,
@@ -258,7 +256,10 @@ private fun Herd(library: ExerciseLibrary) {
                         val active = part != null || gear != null
                         IconButton(Icon.FILTER, "Filters", if (active) Cobalt else Card, if (active) Color.White else Ink) { sheet = true }
                     }
-                } else Text(tab.label, Modifier.heightIn(min = 52.dp).wrapContentHeight(), color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Black)
+                } else Column(Modifier.heightIn(min = 52.dp), Arrangement.Center) {
+                    Text(tab.label, color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Black)
+                    if (tab == Tab.HISTORY) WeekSummary(saved)
+                }
             }
             // The floating navigation pill, with the messages that sit above it.
             Column(
