@@ -104,6 +104,7 @@ fun HealthPanel(saved: SharedPreferences) {
         saved.edit().putBoolean("health", new).apply()
     }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { set(it) }
+    val watch = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
     Panel {
         Text("Health Connect", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         if (Build.VERSION.SDK_INT < 34) Text("Needs Android 14 or newer.", color = Quiet, fontSize = 13.sp)
@@ -117,6 +118,8 @@ fun HealthPanel(saved: SharedPreferences) {
             if (on) Action("Send past workouts", Modifier.fillMaxWidth()) {
                 Health.send(context, history) { synced = System.currentTimeMillis() }
             }
+            Text(tr("Watch: heart rate and calories are read for the time of each workout.", "Jam: detak jantung dan kalori dibaca sesuai waktu latihan."), color = Quiet, fontSize = 13.sp)
+            Action(tr("Connect watch data", "Sambungkan data jam"), Modifier.fillMaxWidth()) { watch.launch(WatchPermissions) }
             Action("Manage Health Connect access", Modifier.fillMaxWidth(), Style.NEUTRAL) {
                 // Some phones refuse the first screen, so fall back to the next one.
                 val screens = listOf(

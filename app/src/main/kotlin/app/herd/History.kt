@@ -47,7 +47,7 @@ fun SharedPreferences.history(): List<Record> {
 private fun String.num() = replace(',', '.').toDoubleOrNull() ?: 0.0
 
 /** The best of one exercise in one session: estimated 1RM, else reps, seconds or km. Warm-ups do not count. */
-private fun Step.best(): Double = sets.filter { it.type != "W" }.maxOfOrNull {
+internal fun Step.best(): Double = sets.filter { it.type != "W" }.maxOfOrNull {
     when {
         mode == "time" -> it.reps.num()
         mode == "distance" -> it.kg.num()
@@ -194,10 +194,7 @@ fun HistoryScreen(saved: SharedPreferences, exercises: List<Exercise>, modifier:
         else if (muscles) Muscles(history, exercises)
         else if (!progress) for (r in history.asReversed()) Panel {
             val key = "${r.start}"
-            Column(Modifier.fillMaxWidth().press { open = if (open == key) null else key }) {
-                Text(r.name, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text("${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(r.start))} · ${(r.end - r.start) / 60000} min · ${r.items.sumOf { it.sets.size }} sets", color = Quiet, fontSize = 13.sp)
-            }
+            WorkoutSummary(r, history, names, open == key) { open = if (open == key) null else key }
             if (open == key) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Action(if (editing == r.start) tr("Done", "Selesai") else tr("Edit", "Ubah"), Modifier.weight(1f), Style.NEUTRAL) {
