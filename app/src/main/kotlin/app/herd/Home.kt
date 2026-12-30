@@ -1,5 +1,7 @@
 package app.herd
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import android.content.SharedPreferences
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -51,8 +53,6 @@ private fun today(programs: List<Program>, history: List<Record>, date: LocalDat
     return Today(if (last == null) ready.first() else ready[(ready.indexOf(last) + 1) % ready.size], "Next in line")
 }
 
-@Composable
-private fun Heading(text: String) = Text(text, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
 
 @Composable
 private fun Number(label: String, value: String, modifier: Modifier) = Column(modifier) {
@@ -64,6 +64,11 @@ private fun Number(label: String, value: String, modifier: Modifier) = Column(mo
 private fun Bar(part: Float) = Box(Modifier.fillMaxWidth().height(10.dp).background(Mist, CircleShape)) {
     Box(Modifier.fillMaxWidth(part.coerceIn(0f, 1f)).fillMaxHeight().background(Cobalt, CircleShape))
 }
+
+@Composable
+private fun HeroButton(text: String, onClick: () -> Unit) = Box(
+    Modifier.press(onClick).fillMaxWidth().height(56.dp).background(Color.White, CircleShape), Alignment.Center,
+) { Text(text, color = Cobalt, fontSize = 17.sp, fontWeight = FontWeight.Black) }
 
 @Composable
 fun HomeScreen(
@@ -78,20 +83,28 @@ fun HomeScreen(
     val monday = date.week()
     val thisWeek = trained.filter { it.day().week() == monday }
 
-    Column(modifier.verticalScroll(rememberScrollState()).padding(padding), Arrangement.spacedBy(8.dp)) {
-        Panel {
-            Heading(tr("Today's plan", "Rencana hari ini"))
-            Text(plan.note, color = Quiet, fontSize = 13.sp)
+    Column(modifier.verticalScroll(rememberScrollState()).padding(padding), Arrangement.spacedBy(14.dp)) {
+        Block(Cobalt) {
+            Text(plan.note, color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp)
+            Text(
+                program?.name ?: tr("Free day", "Hari bebas"), color = Color.White,
+                fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.Black,
+            )
             if (program != null) {
-                Text(program.name, color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Black)
-                Text(tr("${program.steps.size} exercises, about ${program.minutes()} min", "${program.steps.size} latihan, sekitar ${program.minutes()} mnt"), color = Quiet, fontSize = 13.sp)
+                Text(tr("${program.steps.size} moves, ${program.minutes()} min", "${program.steps.size} gerakan, ${program.minutes()} mnt"), color = Color.White, fontSize = 14.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (step in program.steps.take(5)) Picture(step.id, Modifier.size(40.dp).clip(CircleShape).background(Mist))
+                    for (step in program.steps.take(5)) Picture(step.id, Modifier.size(44.dp).clip(CircleShape).background(Color.White))
                 }
-                Action(tr("Start workout", "Mulai latihan"), Modifier.fillMaxWidth(), Style.PRIMARY) { onStart(plan.index) }
-            } else if (programs.none { it.steps.isNotEmpty() }) Action(tr("Create a program", "Buat program"), Modifier.fillMaxWidth(), Style.PRIMARY, onClick = onPrograms)
-            Action(tr("Start empty workout", "Mulai latihan kosong"), Modifier.fillMaxWidth()) { onStart(-1) }
-            if (program != null) {
+                HeroButton(tr("Let's go", "Gas, mulai")) { onStart(plan.index) }
+            } else if (programs.none { it.steps.isNotEmpty() }) HeroButton(tr("Build a program", "Bikin program"), onPrograms)
+            Text(
+                tr("Or freestyle an empty workout", "Atau latihan bebas aja"),
+                Modifier.fillMaxWidth().clickable { onStart(-1) }.padding(vertical = 12.dp),
+                color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+            )
+        }
+
+        if (program != null) Block {
                 val planned = program.steps.sumOf { s -> s.sets.count { it.type != "W" } }
                 val done = trained.filter { it.day() == date }.sets()
                 FoldRow(tr("Today's target", "Target hari ini"), tr("$done of $planned sets done", "$done dari $planned set selesai")) {
@@ -114,30 +127,41 @@ fun HomeScreen(
                         }
                     }
                 }
-            }
         }
 
-        Panel {
+        Block {
             val days = trained.map { it.day() }.toSet()
             val scheduled = programs.map { it.name.take(3) }.filter { it in listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun") }.distinct().size
             var goal by remember { mutableIntStateOf(saved.getInt("weeklyTarget", if (scheduled > 0) scheduled else 3)) }
             val trainedDays = days.count { it.week() == monday }
-            Heading(tr("This week: $trainedDays of $goal days", "Minggu ini: $trainedDays dari $goal hari"))
-            Text(tr("Streak: ${streak(days)} weeks", "Streak: ${streak(days)} minggu"), color = Quiet, fontSize = 13.sp)
-            Row(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                Text("$trainedDays/$goal", color = Ink, fontSize = 44.sp, fontWeight = FontWeight.Black)
+                Text(tr("days this week", "hari minggu ini"), Modifier.weight(1f).padding(start = 10.dp, bottom = 10.dp), color = Quiet, fontSize = 14.sp)
+                Text(tr("${streak(days)} wk streak", "streak ${streak(days)} mgg"), Modifier.padding(bottom = 10.dp), color = Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
+            var picked by remember { mutableStateOf(date) }
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
                 for (i in 0L..6L) {
                     val day = monday.plusDays(i)
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(day.short().take(2), color = Quiet, fontSize = 11.sp)
-                        Box(
-                            Modifier.size(32.dp).background(if (day in days) Cobalt else Mist, CircleShape),
-                            Alignment.Center,
-                        ) {
-                            Text("${day.dayOfMonth}", color = if (day in days) Color.White else Ink, fontSize = 12.sp, textAlign = TextAlign.Center)
-                        }
+                    val done = day in days
+                    Column(
+                        Modifier.weight(1f).press { picked = day }.background(if (done) Cobalt else Mist, CircleShape)
+                            .border(2.dp, if (day == picked) Accent else Color.Transparent, CircleShape).padding(vertical = 12.dp),
+                        Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally,
+                    ) {
+                        Text(day.short().take(1), color = if (done) Color.White else Quiet, fontSize = 11.sp)
+                        Text("${day.dayOfMonth}", color = if (done) Color.White else Ink, fontSize = 14.sp, fontWeight = FontWeight.Black)
                     }
                 }
             }
+            val there = trained.filter { it.day() == picked }
+            Text(
+                if (there.isNotEmpty()) there.joinToString { it.name } + ", ${there.sets()} set"
+                else if (picked > date) tr("Coming up", "Belum waktunya")
+                else if (picked == date) tr("Not trained yet today", "Hari ini belum latihan")
+                else tr("No workout this day", "Nggak latihan hari itu"),
+                color = Ink, fontSize = 14.sp,
+            )
             FoldRow(tr("Progress", "Perkembangan"), tr("${thisWeek.sets()} sets, ${thisWeek.volume().toLong()} kg", "${thisWeek.sets()} set, ${thisWeek.volume().toLong()} kg")) {
                 val before = trained.filter { it.day().week() == monday.minusWeeks(1) }
                 Row(Modifier.fillMaxWidth()) {
@@ -166,8 +190,6 @@ fun HomeScreen(
 
         RecoveryPanel(trained, exercises)
 
-        WeightPanel(saved)
-
-        NutritionPanel(saved, exercises)
+        NutritionPanel(saved)
     }
 }

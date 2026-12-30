@@ -79,10 +79,10 @@ fun Action(
     Box(
         modifier.then(if (enabled) Modifier.press(onClick) else Modifier.semantics { disabled() })
             .clip(CircleShape).background(fill).border(1.dp, edge, CircleShape)
-            .heightIn(min = 48.dp).padding(horizontal = 16.dp),
+            .heightIn(min = 52.dp).padding(horizontal = 20.dp),
         Alignment.Center,
     ) {
-        Text(text, color = content, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(text, color = content, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 

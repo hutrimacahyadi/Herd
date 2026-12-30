@@ -1,7 +1,7 @@
 package app.herd
 
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -58,7 +58,7 @@ fun Modifier.glass(behind: GraphicsLayer, shape: Shape): Modifier {
 fun Modifier.press(onClick: () -> Unit): Modifier {
     val source = remember { MutableInteractionSource() }
     val down by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (down) 0.92f else 1f, spring(dampingRatio = 0.45f, stiffness = 600f), label = "press")
+    val scale by animateFloatAsState(if (down) 0.96f else 1f, tween(120), label = "press")
     val haptic = LocalHapticFeedback.current
     return graphicsLayer {
         scaleX = scale

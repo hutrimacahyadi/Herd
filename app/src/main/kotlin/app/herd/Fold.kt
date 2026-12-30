@@ -1,5 +1,10 @@
 package app.herd
 
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -16,13 +21,13 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun FoldRow(title: String, summary: String, content: @Composable ColumnScope.() -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
-    Column(Modifier.animateContentSize(), Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.animateContentSize(tween(400, easing = CubicBezierEasing(0.22f, 0.8f, 0.2f, 1f))), Arrangement.spacedBy(16.dp)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClickLabel = if (open) tr("Close", "Tutup") else tr("Open", "Buka")) { open = !open },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(title, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(title, color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Black)
                 if (summary.isNotEmpty()) Text(summary, color = Quiet, fontSize = 13.sp)
             }
             Glyph(if (open) Icon.UP else Icon.DOWN, Quiet)
@@ -33,4 +38,11 @@ fun FoldRow(title: String, summary: String, content: @Composable ColumnScope.() 
 
 @Composable
 fun Fold(title: String, summary: String, content: @Composable ColumnScope.() -> Unit) =
-    Panel { FoldRow(title, summary, content) }
+    Block { FoldRow(title, summary, content) }
+
+/** A dashboard card: roomier than [Panel], so nothing sits against a text box. */
+@Composable
+fun Block(fill: Color = Card, content: @Composable ColumnScope.() -> Unit) = Column(
+    Modifier.fillMaxWidth().background(fill, RoundedCornerShape(24.dp)).padding(20.dp),
+    Arrangement.spacedBy(14.dp), content = content,
+)

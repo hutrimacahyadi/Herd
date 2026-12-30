@@ -72,8 +72,8 @@ private fun Program.summary() =
 
 @Composable
 fun Panel(content: @Composable ColumnScope.() -> Unit) = Column(
-    Modifier.fillMaxWidth().background(Card, RoundedCornerShape(22.dp)).padding(16.dp),
-    Arrangement.spacedBy(8.dp), content = content,
+    Modifier.fillMaxWidth().background(Card, RoundedCornerShape(24.dp)).padding(20.dp),
+    Arrangement.spacedBy(12.dp), content = content,
 )
 
 @Composable
