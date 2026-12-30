@@ -36,6 +36,9 @@ jobs:
         run: |
           pip install numpy numba pillow
           python motions/thumbs.py
+      - name: Pictures for the watch
+        run: |
+          python motions/watch.py
       - name: Restore the Firebase file
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
@@ -45,6 +48,15 @@ jobs:
       - run: bash gradlew :app:assembleRelease
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      - name: Build the watch APK
+        run: bash gradlew :wear:assembleRelease
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      # Also released apart below, never as "latest", so the phone's updater does not pick it up.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wear-apk
+          path: wear/build/outputs/apk/release/wear-release.apk
       - name: Publish the APK
         env:
           GH_TOKEN: ${{ github.token }}
@@ -53,3 +65,12 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "$apk"
           gh release create "build-$GITHUB_RUN_NUMBER" "$apk" --target "$GITHUB_SHA" \
             --title "Herd build $GITHUB_RUN_NUMBER" --notes "Herd build $GITHUB_RUN_NUMBER"
+
+      - name: Publish the watch APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk="Herd-WearOS-$GITHUB_RUN_NUMBER.apk"
+          cp wear/build/outputs/apk/release/wear-release.apk "$apk"
+          gh release create "wear-$GITHUB_RUN_NUMBER" "$apk" --target "$GITHUB_SHA" --latest=false \
+            --title "Herd Wear OS build $GITHUB_RUN_NUMBER" --notes "Untuk jam saja, jangan dipasang di HP."
