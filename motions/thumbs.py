@@ -129,7 +129,7 @@ def body_of(ident):
     back[np.concatenate([np.flatnonzero(rest), faces])] = tri
     return back, back, head
 
-def draw(tri, color, view, name):
+def draw(tri, color, view, name, size=SIZE // 2 + 60, mask=False):
     f = np.array(view, float)
     f /= np.linalg.norm(f)
     right = np.cross([0, 1, 0], f)
@@ -143,7 +143,17 @@ def draw(tri, color, view, name):
     light = 0.62 + 0.38 * np.abs(n @ [-0.3, -0.5, 0.81]) / (np.linalg.norm(n, axis=1) + 1e-9)
     img = np.zeros((SIZE, SIZE, 4), np.uint8)
     raster(p, np.clip(color * light[:, None], 0, 255).astype(np.uint8), img, np.full((SIZE, SIZE), -1e18))
-    Image.fromarray(img).resize((SIZE // 2 + 60, SIZE // 2 + 60), Image.LANCZOS).save(OUT / f'{name}.webp', quality=80)
+    if mask: img[img[..., 0] == 0] = 0
+    Image.fromarray(img).resize((size, size), Image.LANCZOS).save(OUT / f'{name}.webp', quality=80)
+
+def recovery(standing, painted, skin):
+    """Front and back of the body for the recovery map: the skin, and one white layer per muscle for the app to tint."""
+    for side, z in (('front', 1), ('back', -1)):
+        draw(standing, np.tile(skin, (len(standing), 1)), [0, 0, z], f'recovery-{side}', SIZE)
+        for muscle, faces in painted.items():
+            color = np.zeros((len(standing), 3))
+            color[faces] = 255
+            draw(standing, color, [0, 0, z], f'recovery-{side}-{muscle}', SIZE, mask=True)
 
 def main(only=None):
     OUT.mkdir(exist_ok=True)
@@ -167,6 +177,7 @@ def main(only=None):
         painted[muscle] = faces[first:first + head['counts'][group] // 3]
         behind = any(w in muscle.lower() for w in ('back', 'lat', 'glute', 'hamstring', 'tricep', 'trap', 'calves', 'rear'))
         draw(standing, color, [0, 0, -1 if behind else 1], f'muscle-{muscle}')
+    recovery(standing, painted, rgb(stand_head['colors'][0]))
     # The filter of the app. The same groups are in MainActivity.kt.
     for name, muscles in GROUPS.items():
         color = np.tile(rgb(stand_head['colors'][0]), (len(source), 1))

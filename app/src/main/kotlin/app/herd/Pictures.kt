@@ -14,6 +14,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -28,7 +31,7 @@ private val cache = LruCache<String, ImageBitmap>(120)
 
 /** A picture made by motions/thumbs.py during the build. */
 @Composable
-fun Picture(name: String, modifier: Modifier = Modifier) {
+fun Picture(name: String, modifier: Modifier = Modifier, tint: Color? = null, scale: ContentScale = ContentScale.Fit) {
     val assets = LocalContext.current.assets
     var image by remember(name) { mutableStateOf(cache.get(name)) }
     LaunchedEffect(name) {
@@ -37,7 +40,8 @@ fun Picture(name: String, modifier: Modifier = Modifier) {
         }?.also { cache.put(name, it) }
     }
     val shown = image
-    if (shown != null) Image(shown, null, modifier) else Box(modifier)
+    if (shown != null) Image(shown, null, modifier, contentScale = scale, colorFilter = tint?.let { ColorFilter.tint(it, BlendMode.Modulate) })
+    else Box(modifier)
 }
 
 @Composable
