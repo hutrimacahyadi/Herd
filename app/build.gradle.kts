@@ -3,9 +3,6 @@ plugins {
     alias(libs.plugins.compose)
 }
 
-// Without the Firebase file the app still builds, with the AI button hidden.
-if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
-
 android {
     namespace = "app.herd"
     compileSdk = 36
@@ -40,9 +37,6 @@ android {
 }
 
 dependencies {
-    implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
-    implementation("com.google.firebase:firebase-ai")
-    implementation("com.google.firebase:firebase-appcheck-playintegrity")
     implementation(project(":player"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)

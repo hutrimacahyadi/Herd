@@ -40,10 +40,6 @@ import androidx.compose.ui.unit.sp
 import app.herd.player.Exercise
 import app.herd.player.ExerciseLibrary
 import app.herd.player.ExerciseSex
-import com.google.firebase.Firebase
-import com.google.firebase.FirebaseApp
-import com.google.firebase.appcheck.appCheck
-import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -51,9 +47,6 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        // Firebase AI Logic refuses requests without an App Check token.
-        if (FirebaseApp.getApps(this).isNotEmpty())
-            Firebase.appCheck.installAppCheckProviderFactory(PlayIntegrityAppCheckProviderFactory.getInstance())
         val bars = SystemBarStyle.auto(TRANSPARENT, TRANSPARENT)
         enableEdgeToEdge(bars, bars)
         val library = ExerciseLibrary(assets)
@@ -192,7 +185,7 @@ private fun Herd(library: ExerciseLibrary) {
                 Tab.HOME -> {
                     // Read again when a workout ends, which is when the history grows.
                     val history = remember(workout == null) { saved.history() }
-                    HomeScreen(saved, history, programs, exercises, ::start, { tab = Tab.PROGRAMS }, content, padding) { keep(programs + it) }
+                    HomeScreen(saved, history, programs, exercises, ::start, { tab = Tab.PROGRAMS }, content, padding)
                 }
                 Tab.EXERCISES -> LazyVerticalGrid(
                     GridCells.Adaptive(156.dp), content, state = list, contentPadding = padding,

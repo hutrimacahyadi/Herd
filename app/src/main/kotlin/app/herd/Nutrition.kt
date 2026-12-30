@@ -39,7 +39,7 @@ private fun Choice(saved: SharedPreferences, key: String, options: List<Pair<Str
 
 /** Mifflin-St Jeor energy estimate; BMI bands are the Asia-Pacific ones. For adults only. */
 @Composable
-fun NutritionPanel(saved: SharedPreferences, exercises: List<Exercise>, onAdd: (List<Program>) -> Unit) {
+fun NutritionPanel(saved: SharedPreferences, exercises: List<Exercise>) {
     val lastWeight = saved.getString("weights", "")!!.substringAfterLast('=', "")
     Panel {
         Text(tr("Calories and protein", "Kalori dan protein"), color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
@@ -82,7 +82,6 @@ fun NutritionPanel(saved: SharedPreferences, exercises: List<Exercise>, onAdd: (
             else listOf("Dumbbell Goblet Squat", "Push Up", "Lat Pulldown", "Barbell Hip Thrust", "Dumbbell Bench Press", "Bodyweight Squat")
             for (name in wanted.filter { w -> exercises.any { it.name == w } }) Text("• $name", color = Ink, fontSize = 14.sp)
             Text(tr("Start light and get the form right first.", "Mulai dari beban ringan dan rapikan teknik dulu."), color = Quiet, fontSize = 12.sp)
-            AiPlan(exercises, goal, band, onAdd)
             Text(tr("An estimate, not medical advice. BMI does not tell muscle from fat.", "Perkiraan, bukan saran medis. BMI tidak membedakan otot dan lemak."), color = Quiet, fontSize = 12.sp)
         }
     }
