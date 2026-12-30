@@ -48,11 +48,11 @@ fun Picture(name: String, modifier: Modifier = Modifier, tint: Color? = null, sc
 fun MuscleTile(name: String, active: Boolean, modifier: Modifier = Modifier.width(80.dp), picture: String = "muscle-$name", onClick: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Column(
-        modifier.press(onClick).clip(shape).background(Card).border(2.dp, if (active) Cobalt else Card, shape)
+        modifier.press(onClick).clip(shape).background(Card).border(2.dp, if (active) Primary else Card, shape)
             .semantics { selected = active }.padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Picture(picture, Modifier.size(52.dp))
-        Text(name, color = if (active) Cobalt else Ink, fontSize = 11.sp, maxLines = 1, textAlign = TextAlign.Center)
+        Text(name, color = if (active) Primary else Ink, fontSize = 11.sp, maxLines = 1, textAlign = TextAlign.Center)
     }
 }

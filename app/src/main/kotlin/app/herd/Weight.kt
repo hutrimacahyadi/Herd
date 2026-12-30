@@ -36,7 +36,7 @@ fun WeightPanel(saved: SharedPreferences) {
             Row(Modifier.fillMaxWidth().height(56.dp), Arrangement.spacedBy(4.dp), Alignment.Bottom) {
                 for (v in shown) Box(
                     Modifier.weight(1f).fillMaxHeight(0.2f + 0.8f * (v - low) / range)
-                        .background(Cobalt, RoundedCornerShape(3.dp))
+                        .background(Primary, RoundedCornerShape(3.dp))
                 )
             }
         }

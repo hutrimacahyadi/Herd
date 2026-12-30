@@ -5,7 +5,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,19 +39,22 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.cos
 import kotlin.math.sin
 
-// Mist is the edge of the player's soft blue backdrop, so the 3D stage has no border.
+// Mist is the edge of the player's soft backdrop, so the 3D stage has no border.
 // Follows the dark mode of the phone.
 var Dark by mutableStateOf(false)
-val Mist get() = Color(if (Dark) 0xff101724 else 0xffeff4fa)
-val Card get() = Color(if (Dark) 0xff1c2740 else 0xffffffff)
-val Ink get() = Color(if (Dark) 0xffeef2fb else 0xff14213d)
-val Quiet get() = Color(if (Dark) 0xff9aa6c0 else 0xff56627a)
-val Cobalt = Color(0xff2f5bea)
+val Mist get() = Color(if (Dark) 0xff131714 else 0xfff4f2ec)
+val Card get() = Color(if (Dark) 0xff1e2521 else 0xffffffff)
+val Ink get() = Color(if (Dark) 0xffeef3ef else 0xff1c2620)
+val Quiet get() = Color(if (Dark) 0xffa3b0a8 else 0xff56645b)
+val Primary = Color(0xff17704f)
+
+/** One height for every button, tab and input. */
+val Touch = 48.dp
 val Coral = Color(0xffd93a30)
 val Mint = Color(0xff0b7a5a)
 
-/** Blue that stays readable as text on both themes. */
-val Accent get() = Color(if (Dark) 0xffa9bcff else 0xff2449c4)
+/** Green that stays readable as text on both themes. */
+val Accent get() = Color(if (Dark) 0xff8fdcb4 else 0xff125c41)
 val Danger get() = Color(if (Dark) 0xffff8a80 else 0xffb3261e)
 
 /**
@@ -63,8 +70,8 @@ fun Action(
 ) {
     val fill = when {
         !enabled -> Ink.copy(alpha = 0.06f)
-        style == Style.PRIMARY -> Cobalt
-        style == Style.SECONDARY -> Cobalt.copy(alpha = if (Dark) 0.24f else 0.12f)
+        style == Style.PRIMARY -> Primary
+        style == Style.SECONDARY -> Primary.copy(alpha = if (Dark) 0.24f else 0.12f)
         style == Style.DANGER -> Coral.copy(alpha = if (Dark) 0.18f else 0.10f)
         else -> Color.Transparent
     }
@@ -79,10 +86,10 @@ fun Action(
     Box(
         modifier.then(if (enabled) Modifier.press(onClick) else Modifier.semantics { disabled() })
             .clip(CircleShape).background(fill).border(1.dp, edge, CircleShape)
-            .heightIn(min = 52.dp).padding(horizontal = 20.dp),
+            .heightIn(min = Touch).padding(horizontal = 20.dp),
         Alignment.Center,
     ) {
-        Text(text, color = content, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(text, color = content, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
@@ -91,10 +98,25 @@ fun Action(
 fun Chip(text: String, active: Boolean, modifier: Modifier = Modifier, color: Color = Ink, idle: Color = Mist, onClick: () -> Unit) {
     Box(
         modifier.press(onClick).clip(CircleShape).background(animateColorAsState(if (active) color else idle, label = "chip").value)
-            .semantics { selected = active }.heightIn(min = 48.dp).padding(horizontal = 18.dp),
+            .semantics { selected = active }.heightIn(min = Touch).padding(horizontal = 18.dp),
         Alignment.Center,
     ) {
-        Text(text, color = if (active) (if (color == Ink) Card else Color.White) else Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(text, color = if (active) (if (color == Ink) Card else Color.White) else Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+    }
+}
+
+/** Tabs of equal width and height, used everywhere the screen switches views. */
+@Composable
+fun Segmented(labels: List<String>, at: Int, track: Color = Mist, active: Color = Primary, onSelect: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth().background(track, CircleShape).padding(4.dp), Arrangement.spacedBy(4.dp)) {
+        labels.forEachIndexed { i, label ->
+            Box(
+                Modifier.weight(1f).press { onSelect(i) }.clip(CircleShape)
+                    .background(animateColorAsState(if (i == at) active else Color.Transparent, label = "tab").value)
+                    .semantics { selected = i == at }.height(Touch).padding(horizontal = 4.dp),
+                Alignment.Center,
+            ) { Text(label, color = if (i == at) Color.White else Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
+        }
     }
 }
 
@@ -102,7 +124,7 @@ enum class Icon { BACK, PREVIOUS, NEXT, PLAY, PAUSE, MALE, FEMALE, BODY, WARNING
     DUMBBELL, CALENDAR, GEAR, DOWN, UP, RIGHT, CHECK, CLOCK, MORE, MINUS, FILTER, HOME }
 
 @Composable
-fun IconButton(icon: Icon, label: String, fill: Color = Mist, tint: Color = Ink, size: Int = 52, onClick: () -> Unit) {
+fun IconButton(icon: Icon, label: String, fill: Color = Mist, tint: Color = Ink, size: Int = 48, onClick: () -> Unit) {
     Box(
         Modifier.press(onClick).size(size.dp).clip(CircleShape).background(animateColorAsState(fill, label = "button").value)
             .border(1.dp, Card.copy(alpha = 0.8f), CircleShape).semantics { contentDescription = label },

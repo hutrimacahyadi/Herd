@@ -39,7 +39,7 @@ fun BadgePanel(history: List<Record>) {
         if (next != null) {
             Text(tr("Next badge: ${next.name}", "Lencana berikutnya: ${next.name}"), color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Black)
             Box(Modifier.fillMaxWidth().height(10.dp).background(Mist, CircleShape)) {
-                Box(Modifier.fillMaxWidth((next.now / next.need).toFloat()).fillMaxHeight().background(Cobalt, CircleShape))
+                Box(Modifier.fillMaxWidth((next.now / next.need).toFloat()).fillMaxHeight().background(Primary, CircleShape))
             }
             Text(next.goal, color = Quiet, fontSize = 13.sp)
         }

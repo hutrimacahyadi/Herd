@@ -37,9 +37,7 @@ private fun Heading(text: String) = Text(text, color = Ink, fontSize = 17.sp, fo
 
 @Composable
 fun <T> Segments(options: List<Pair<String, T>>, chosen: T, onChoose: (T) -> Unit) {
-    Row(Modifier.background(Mist, CircleShape).padding(4.dp), Arrangement.spacedBy(4.dp)) {
-        for ((label, value) in options) Chip(label, value == chosen, Modifier.weight(1f), Cobalt) { onChoose(value) }
-    }
+    Segmented(options.map { it.first }, options.indexOfFirst { it.second == chosen }) { onChoose(options[it].second) }
 }
 
 @Composable
@@ -49,7 +47,7 @@ fun SwitchRow(title: String, detail: String, on: Boolean, onChange: (Boolean) ->
             Text(title, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium)
             Text(detail, color = Quiet, fontSize = 13.sp)
         }
-        Switch(on, onChange, colors = SwitchDefaults.colors(checkedTrackColor = Cobalt))
+        Switch(on, onChange, colors = SwitchDefaults.colors(checkedTrackColor = Primary))
     }
 
 @Composable
@@ -99,7 +97,7 @@ fun SettingsScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(tr("Reminder time", "Jam pengingat"), Modifier.weight(1f), color = Ink, fontSize = 15.sp)
-                Text("%02d:%02d".format(at / 60, at % 60), color = Cobalt, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text("%02d:%02d".format(at / 60, at % 60), color = Primary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             }
             if (blocked) Text("Notifications are blocked. Allow them for Herd in Android settings.", color = Coral, fontSize = 13.sp)
         }

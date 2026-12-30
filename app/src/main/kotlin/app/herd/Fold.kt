@@ -43,6 +43,6 @@ fun Fold(title: String, summary: String, content: @Composable ColumnScope.() -> 
 /** A dashboard card: roomier than [Panel], so nothing sits against a text box. */
 @Composable
 fun Block(fill: Color = Card, content: @Composable ColumnScope.() -> Unit) = Column(
-    Modifier.fillMaxWidth().background(fill, RoundedCornerShape(24.dp)).padding(20.dp),
+    Modifier.fillMaxWidth().background(fill, RoundedCornerShape(20.dp)).padding(20.dp),
     Arrangement.spacedBy(14.dp), content = content,
 )

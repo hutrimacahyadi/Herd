@@ -78,7 +78,7 @@ fun CalendarView(history: List<Record>) {
                         val trained = date in byDay
                         Box(
                             Modifier.fillMaxSize()
-                                .background(if (trained) Cobalt else if (date == today) Mist else Color.Transparent, CircleShape)
+                                .background(if (trained) Primary else if (date == today) Mist else Color.Transparent, CircleShape)
                                 .then(if (trained) Modifier.press { chosen = date } else Modifier),
                             Alignment.Center,
                         ) {

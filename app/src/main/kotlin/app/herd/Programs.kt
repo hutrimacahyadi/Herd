@@ -72,7 +72,7 @@ private fun Program.summary() =
 
 @Composable
 fun Panel(content: @Composable ColumnScope.() -> Unit) = Column(
-    Modifier.fillMaxWidth().background(Card, RoundedCornerShape(24.dp)).padding(20.dp),
+    Modifier.fillMaxWidth().background(Card, RoundedCornerShape(20.dp)).padding(20.dp),
     Arrangement.spacedBy(12.dp), content = content,
 )
 
@@ -92,7 +92,7 @@ fun Stepper(label: String, value: Int, by: Int, min: Int, onChange: (Int) -> Uni
 
 @Composable
 private fun StepButton(icon: Icon, label: String, enabled: Boolean, onClick: () -> Unit) = Box(
-    Modifier.size(40.dp).then(if (enabled) Modifier.press(onClick) else Modifier.semantics { disabled() })
+    Modifier.size(Touch).then(if (enabled) Modifier.press(onClick) else Modifier.semantics { disabled() })
         .clip(CircleShape).background(Card).semantics { contentDescription = label },
     Alignment.Center,
 ) {
@@ -105,7 +105,7 @@ fun NewProgram(onCreate: (String) -> Unit) {
     Panel {
         BasicTextField(
             name, { name = it }, Modifier.fillMaxWidth().background(Mist, RoundedCornerShape(12.dp)).padding(16.dp),
-            textStyle = TextStyle(Ink, 16.sp), singleLine = true, cursorBrush = SolidColor(Cobalt),
+            textStyle = TextStyle(Ink, 16.sp), singleLine = true, cursorBrush = SolidColor(Primary),
             decorationBox = { field -> Box { if (name.isEmpty()) Text("Program name, e.g. Push Day", color = Quiet); field() } },
         )
         Action(tr("Create program", "Buat program"), Modifier.fillMaxWidth(), Style.PRIMARY, name.isNotBlank()) {
@@ -215,7 +215,7 @@ fun ExercisePicker(exercises: List<Exercise>, title: String, onClose: () -> Unit
     Column(Modifier.fillMaxSize().background(Mist).pointerInput(Unit) {}.safeDrawingPadding().padding(12.dp), Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { Title("Add to $title") }
-            IconButton(Icon.CLOSE, "Close", Card, size = 44, onClick = onClose)
+            IconButton(Icon.CLOSE, "Close", Card, size = 48, onClick = onClose)
         }
         SearchField(search, Modifier.fillMaxWidth(), Card) { search = it }
         GroupRow(group) { group = it }
@@ -224,7 +224,7 @@ fun ExercisePicker(exercises: List<Exercise>, title: String, onClose: () -> Unit
                 val on = e.id in picked
                 fun toggle() { picked = if (on) picked - e.id else picked + e.id }
                 ExerciseRow(e, ::toggle) {
-                    IconButton(if (on) Icon.CHECK else Icon.PLUS, if (on) "Unselect" else "Select", if (on) Cobalt else Mist, if (on) androidx.compose.ui.graphics.Color.White else Ink, 40) { toggle() }
+                    IconButton(if (on) Icon.CHECK else Icon.PLUS, if (on) "Unselect" else "Select", if (on) Primary else Mist, if (on) androidx.compose.ui.graphics.Color.White else Ink, 48) { toggle() }
                 }
             }
         }

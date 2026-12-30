@@ -125,7 +125,7 @@ private fun Options(label: String, options: Collection<String>, chosen: String, 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(label, color = Quiet, fontSize = 13.sp)
         Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-            for (name in options) Chip(name, name == chosen, color = Cobalt, idle = Card) { onChoose(name) }
+            for (name in options) Chip(name, name == chosen, color = Primary, idle = Card) { onChoose(name) }
         }
     }
 }
@@ -149,7 +149,7 @@ fun PlannerScreen(
     Column(Modifier.fillMaxSize().background(Mist).pointerInput(Unit) {}.safeDrawingPadding().padding(12.dp), Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(tr("Suggest a program", "Sarankan program"), Modifier.weight(1f), color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            IconButton(Icon.CLOSE, "Close", Card, size = 44, onClick = onClose)
+            IconButton(Icon.CLOSE, "Close", Card, size = 48, onClick = onClose)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
             Options("Focus", Focus.keys, focus) { focus = it }

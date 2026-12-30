@@ -65,7 +65,7 @@ fun ExerciseProgress(history: List<Record>, id: String, mode: String) {
     val day = DateFormat.getDateInstance(DateFormat.MEDIUM)
 
     if (choices.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(4.dp)) {
-        choices.forEachIndexed { i, m -> Chip(m.name, i == chosen, color = Cobalt) { chosen = i } }
+        choices.forEachIndexed { i, m -> Chip(m.name, i == chosen, color = Primary) { chosen = i } }
     }
     val (lastDate, last) = points.last()
     Text("${last.short()} ${metric.unit}", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -73,7 +73,7 @@ fun ExerciseProgress(history: List<Record>, id: String, mode: String) {
     Row(Modifier.fillMaxWidth().height(112.dp), Arrangement.spacedBy(4.dp), Alignment.Bottom) {
         for ((_, value) in points) Box(
             Modifier.weight(1f).fillMaxHeight((value / top).toFloat().coerceIn(0.02f, 1f))
-                .background(Cobalt, RoundedCornerShape(4.dp))
+                .background(Primary, RoundedCornerShape(4.dp))
         )
     }
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
@@ -99,7 +99,7 @@ fun ExerciseLog(id: String) {
             saved.edit().putString("note:$id", it).apply()
         },
         Modifier.fillMaxWidth().background(Mist, RoundedCornerShape(12.dp)).padding(12.dp),
-        textStyle = TextStyle(Ink, 14.sp), cursorBrush = SolidColor(Cobalt),
+        textStyle = TextStyle(Ink, 14.sp), cursorBrush = SolidColor(Primary),
         decorationBox = { field -> Box { if (note.isEmpty()) Text("Pinned note, e.g. seat position 3", color = Quiet, fontSize = 14.sp); field() } },
     )
     val modes = history.flatMap { it.items }.filter { it.id == id }.map { it.mode }.distinct()

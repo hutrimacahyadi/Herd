@@ -154,11 +154,11 @@ private fun alternatives(of: Exercise, all: List<Exercise>): List<Exercise> {
 private fun Field(value: String, decimal: Boolean, modifier: Modifier, onChange: (String) -> Unit) {
     BasicTextField(
         value, { new -> if (new.length <= 7 && new.all { it.isDigit() || (decimal && (it == '.' || it == ',')) }) onChange(new) },
-        modifier, singleLine = true, cursorBrush = SolidColor(Cobalt),
+        modifier, singleLine = true, cursorBrush = SolidColor(Primary),
         textStyle = TextStyle(Ink, 16.sp, textAlign = TextAlign.Center),
         keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number),
         decorationBox = { field ->
-            Box(Modifier.background(Mist, RoundedCornerShape(12.dp)).height(44.dp).padding(horizontal = 4.dp), Alignment.Center) {
+            Box(Modifier.background(Mist, RoundedCornerShape(12.dp)).height(Touch).padding(horizontal = 4.dp), Alignment.Center) {
                 if (value.isEmpty()) Text("–", color = Quiet)
                 field()
             }
@@ -184,7 +184,7 @@ fun SetTable(sets: List<SetRow>, onChange: (List<SetRow>) -> Unit, previous: Lis
             if (previous != null) Cell("Previous", Modifier.weight(1.2f))
             Cell(if (mode == "distance") "km" else "kg", Modifier.weight(1f))
             Cell(if (mode == "") "Reps" else "Sec", Modifier.weight(1f))
-            Box(Modifier.width(40.dp))
+            Box(Modifier.width(Touch))
         }
         sets.forEachIndexed { i, row ->
             Row(
@@ -193,18 +193,18 @@ fun SetTable(sets: List<SetRow>, onChange: (List<SetRow>) -> Unit, previous: Lis
             ) {
                 Cell(row.type.ifEmpty { "${i + 1}" }, Modifier.width(36.dp).press {
                     set(i, row.copy(type = Types[(Types.indexOf(row.type) + 1) % Types.size]))
-                }.padding(vertical = 12.dp))
+                }.padding(vertical = 16.dp))
                 if (previous != null) Cell(previous.getOrNull(i) ?: "–", Modifier.weight(1.2f))
                 Field(row.kg, true, Modifier.weight(1f)) { set(i, row.copy(kg = it)) }
                 Field(row.reps, false, Modifier.weight(1f)) { set(i, row.copy(reps = it)) }
                 if (previous != null) IconButton(
                     Icon.CHECK, if (row.done) "Untick set ${i + 1}" else "Set ${i + 1} done",
-                    if (row.done) Mint else Mist, if (row.done) Color.White else Quiet, 40,
+                    if (row.done) Mint else Mist, if (row.done) Color.White else Quiet, 48,
                 ) {
                     val new = sets.mapIndexed { j, s -> if (i == j) row.copy(done = !row.done) else s }
                     // Ticking can also start the rest timer, so both go to the caller in one step.
                     if (row.done) onChange(new) else onDone(new)
-                } else IconButton(Icon.CLOSE, "Remove set ${i + 1}", size = 40) {
+                } else IconButton(Icon.CLOSE, "Remove set ${i + 1}", size = 48) {
                     if (sets.size > 1) onChange(sets.filterIndexed { j, _ -> j != i })
                 }
             }
@@ -260,7 +260,7 @@ fun WorkoutScreen(
                     if (workout.sets > 0 || confirmFinish) onFinish() else confirmFinish = true
                 }
             }
-            Column(Modifier.padding(horizontal = 12.dp).fillMaxWidth().background(Card, RoundedCornerShape(24.dp)).padding(20.dp), Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.padding(horizontal = 12.dp).fillMaxWidth().background(Card, RoundedCornerShape(20.dp)).padding(20.dp), Arrangement.spacedBy(10.dp)) {
                 val total = workout.items.sumOf { it.sets.size }
                 val done = workout.items.sumOf { step -> step.sets.count { it.done } }
                 Row(verticalAlignment = Alignment.Bottom) {
@@ -268,7 +268,7 @@ fun WorkoutScreen(
                     Text("$done/$total set, ${workout.volume.toLong()} kg", Modifier.padding(bottom = 6.dp), color = Quiet, fontSize = 14.sp)
                 }
                 Box(Modifier.fillMaxWidth().height(8.dp).background(Mist, CircleShape)) {
-                    Box(Modifier.fillMaxWidth(done / maxOf(total, 1).toFloat()).fillMaxHeight().background(Cobalt, CircleShape))
+                    Box(Modifier.fillMaxWidth(done / maxOf(total, 1).toFloat()).fillMaxHeight().background(Primary, CircleShape))
                 }
             }
             LazyColumn(Modifier.weight(1f), list, PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -281,7 +281,7 @@ fun WorkoutScreen(
                         }.orEmpty()
                     }
                     if (i != current) Row(
-                        Modifier.fillMaxWidth().press { focus = i }.background(Card, RoundedCornerShape(24.dp)).padding(16.dp),
+                        Modifier.fillMaxWidth().press { focus = i }.background(Card, RoundedCornerShape(20.dp)).padding(16.dp),
                         Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
                     ) {
                         val done = step.sets.count { it.done }
@@ -298,9 +298,9 @@ fun WorkoutScreen(
                                 Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
                             ) {
                                 Picture(step.id, Modifier.size(52.dp).clip(CircleShape).background(Mist))
-                                Text(exercise?.name ?: step.id, color = Cobalt, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                Text(exercise?.name ?: step.id, color = Primary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                             }
-                            IconButton(Icon.MORE, "Exercise options", Card, size = 40) { menu = i }
+                            IconButton(Icon.MORE, "Exercise options", Card, size = 48) { menu = i }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Action("Rest: ${if (step.rest == 0) "off" else "${step.rest}s"}", style = Style.NEUTRAL) { resting = i }
@@ -309,11 +309,11 @@ fun WorkoutScreen(
                         if (i in noting || step.note.isNotEmpty()) BasicTextField(
                             step.note, { setItem(i, step.copy(note = it)) },
                             Modifier.fillMaxWidth().background(Mist, RoundedCornerShape(12.dp)).padding(12.dp),
-                            textStyle = TextStyle(Ink, 14.sp), cursorBrush = SolidColor(Cobalt),
+                            textStyle = TextStyle(Ink, 14.sp), cursorBrush = SolidColor(Primary),
                             decorationBox = { field -> Box { if (step.note.isEmpty()) Text(tr("Note", "Catatan"), color = Quiet); field() } },
                         )
                         val pinned = remember(step.id) { saved.getString("note:${step.id}", "").orEmpty() }
-                        if (pinned.isNotEmpty()) Text(pinned, color = Cobalt, fontSize = 13.sp)
+                        if (pinned.isNotEmpty()) Text(pinned, color = Primary, fontSize = 13.sp)
                         val next = remember(step.id) { saved.suggestion(workout.program, step.id) }
                         if (next != null && step.mode == "") {
                             val kg = next.toString().removeSuffix(".0")
@@ -344,7 +344,7 @@ fun WorkoutScreen(
             }
             val left = (workout.restEnd - now + 999) / 1000
             if (left > 0) Column(
-                Modifier.fillMaxWidth().padding(12.dp).background(Card, RoundedCornerShape(24.dp)).padding(16.dp),
+                Modifier.fillMaxWidth().padding(12.dp).background(Card, RoundedCornerShape(20.dp)).padding(16.dp),
                 Arrangement.spacedBy(10.dp),
             ) {
                 val full = remember(workout.restEnd) { left }
@@ -353,7 +353,7 @@ fun WorkoutScreen(
                     Text("%d:%02d".format(left / 60, left % 60), color = Ink, style = TextStyle(fontFeatureSettings = "tnum"), fontSize = 40.sp, fontWeight = FontWeight.Black)
                 }
                 Box(Modifier.fillMaxWidth().height(8.dp).background(Mist, CircleShape)) {
-                    Box(Modifier.fillMaxWidth((left.toFloat() / full).coerceIn(0f, 1f)).fillMaxHeight().background(Cobalt, CircleShape))
+                    Box(Modifier.fillMaxWidth((left.toFloat() / full).coerceIn(0f, 1f)).fillMaxHeight().background(Primary, CircleShape))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Action("−15", Modifier.weight(1f), Style.NEUTRAL) { onChange(workout.copy(restEnd = workout.restEnd - 15000)) }

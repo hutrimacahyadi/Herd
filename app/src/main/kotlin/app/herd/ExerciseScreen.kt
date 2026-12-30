@@ -53,7 +53,7 @@ fun ExerciseScreen(
                 onMuscle = { muscle = it }, onFrame = { frame = it }, onError = { error = true },
             )
             Column(Modifier.align(Alignment.TopEnd).padding(12.dp), Arrangement.spacedBy(10.dp)) {
-                IconButton(Icon.BODY, tr("Working muscles", "Otot yang bekerja"), if (panel == Icon.BODY) Cobalt else Glass, if (panel == Icon.BODY) Color.White else Ink) {
+                IconButton(Icon.BODY, tr("Working muscles", "Otot yang bekerja"), if (panel == Icon.BODY) Primary else Glass, if (panel == Icon.BODY) Color.White else Ink) {
                     panel = if (panel == Icon.BODY) null else Icon.BODY
                     muscle = 0
                     mistake = null
@@ -85,9 +85,8 @@ fun ExerciseScreen(
                 }
             }
             if (panel == Icon.WARNING) {
-                Row(Modifier.padding(horizontal = 16.dp).background(Mist, CircleShape).padding(4.dp)) {
-                    Chip(tr("Correct form", "Gerakan benar"), !wrong, Modifier.weight(1f), color = Mint) { wrong = false }
-                    Chip(tr("Wrong form", "Gerakan salah"), wrong, Modifier.weight(1f), color = Coral) { wrong = true }
+                Box(Modifier.padding(horizontal = 16.dp)) {
+                    Segmented(listOf(tr("Correct form", "Gerakan benar"), tr("Wrong form", "Gerakan salah")), if (wrong) 1 else 0, active = if (wrong) Coral else Mint) { wrong = it == 1 }
                 }
                 Scroller {
                     for (item in exercise.mistakes) {
@@ -102,7 +101,7 @@ fun ExerciseScreen(
                 Slider(
                     frame.toFloat(), { playing = false; goTo = it.toInt() }, Modifier.weight(1f),
                     valueRange = 0f..(exercise.frames - 1).coerceAtLeast(1).toFloat(),
-                    colors = SliderDefaults.colors(thumbColor = Cobalt, activeTrackColor = Cobalt, inactiveTrackColor = Mist),
+                    colors = SliderDefaults.colors(thumbColor = Primary, activeTrackColor = Primary, inactiveTrackColor = Mist),
                 )
                 Text("${frame + 1} / ${exercise.frames}", color = Quiet, fontSize = 13.sp)
             }
@@ -111,7 +110,7 @@ fun ExerciseScreen(
                     onSpeed(Speeds[(Speeds.indexOf(speed) + 1) % Speeds.size])
                 }
                 IconButton(Icon.PREVIOUS, "Previous exercise") { onStep(-1) }
-                IconButton(if (playing) Icon.PAUSE else Icon.PLAY, if (playing) "Pause" else "Play", Cobalt, Color.White, 68) {
+                IconButton(if (playing) Icon.PAUSE else Icon.PLAY, if (playing) "Pause" else "Play", Primary, Color.White, 64) {
                     playing = !playing
                     goTo = null
                 }

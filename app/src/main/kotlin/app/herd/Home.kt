@@ -62,13 +62,13 @@ private fun Number(label: String, value: String, modifier: Modifier) = Column(mo
 
 @Composable
 private fun Bar(part: Float) = Box(Modifier.fillMaxWidth().height(10.dp).background(Mist, CircleShape)) {
-    Box(Modifier.fillMaxWidth(part.coerceIn(0f, 1f)).fillMaxHeight().background(Cobalt, CircleShape))
+    Box(Modifier.fillMaxWidth(part.coerceIn(0f, 1f)).fillMaxHeight().background(Primary, CircleShape))
 }
 
 @Composable
 private fun HeroButton(text: String, onClick: () -> Unit) = Box(
-    Modifier.press(onClick).fillMaxWidth().height(56.dp).background(Color.White, CircleShape), Alignment.Center,
-) { Text(text, color = Cobalt, fontSize = 17.sp, fontWeight = FontWeight.Black) }
+    Modifier.press(onClick).fillMaxWidth().height(Touch).background(Color.White, CircleShape), Alignment.Center,
+) { Text(text, color = Primary, fontSize = 15.sp, fontWeight = FontWeight.Black) }
 
 @Composable
 fun HomeScreen(
@@ -84,7 +84,7 @@ fun HomeScreen(
     val thisWeek = trained.filter { it.day().week() == monday }
 
     Column(modifier.verticalScroll(rememberScrollState()).padding(padding), Arrangement.spacedBy(14.dp)) {
-        Block(Cobalt) {
+        Block(Primary) {
             Text(plan.note, color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp)
             Text(
                 program?.name ?: tr("Free day", "Hari bebas"), color = Color.White,
@@ -99,7 +99,7 @@ fun HomeScreen(
             } else if (programs.none { it.steps.isNotEmpty() }) HeroButton(tr("Build a program", "Bikin program"), onPrograms)
             Text(
                 tr("Or freestyle an empty workout", "Atau latihan bebas aja"),
-                Modifier.fillMaxWidth().clickable { onStart(-1) }.padding(vertical = 12.dp),
+                Modifier.fillMaxWidth().clickable { onStart(-1) }.padding(vertical = 14.dp),
                 color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
             )
         }
@@ -145,7 +145,7 @@ fun HomeScreen(
                     val day = monday.plusDays(i)
                     val done = day in days
                     Column(
-                        Modifier.weight(1f).press { picked = day }.background(if (done) Cobalt else Mist, CircleShape)
+                        Modifier.weight(1f).press { picked = day }.background(if (done) Primary else Mist, CircleShape)
                             .border(2.dp, if (day == picked) Accent else Color.Transparent, CircleShape).padding(vertical = 12.dp),
                         Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally,
                     ) {
@@ -176,7 +176,7 @@ fun HomeScreen(
                 Row(Modifier.fillMaxWidth().height(72.dp), Arrangement.spacedBy(6.dp), Alignment.Bottom) {
                     for (v in weeks) Box(
                         Modifier.weight(1f).fillMaxHeight((v / top).toFloat().coerceIn(0.03f, 1f))
-                        .background(Cobalt, RoundedCornerShape(4.dp))
+                        .background(Primary, RoundedCornerShape(4.dp))
                     )
                 }
                 Stepper(tr("Weekly target (days)", "Target mingguan (hari)"), goal, 1, 1) {

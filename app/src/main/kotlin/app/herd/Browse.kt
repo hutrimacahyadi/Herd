@@ -31,13 +31,13 @@ import app.herd.player.Exercise
 fun SearchField(value: String, modifier: Modifier = Modifier, fill: Color = Glass, onChange: (String) -> Unit) {
     BasicTextField(
         value, onChange, modifier,
-        textStyle = TextStyle(Ink, 16.sp), singleLine = true, cursorBrush = SolidColor(Cobalt),
+        textStyle = TextStyle(Ink, 16.sp), singleLine = true, cursorBrush = SolidColor(Primary),
         decorationBox = { field ->
-            Box(Modifier.background(fill, CircleShape).heightIn(min = 52.dp).padding(horizontal = 22.dp), Alignment.CenterStart) {
+            Box(Modifier.background(fill, CircleShape).heightIn(min = Touch).padding(horizontal = 20.dp), Alignment.CenterStart) {
                 if (value.isEmpty()) Text(tr("Search exercises", "Cari latihan"), color = Quiet, fontSize = 16.sp)
-                Box(Modifier.fillMaxWidth().padding(end = 36.dp)) { field() }
+                Box(Modifier.fillMaxWidth().padding(end = 40.dp)) { field() }
                 if (value.isNotEmpty()) Box(Modifier.align(Alignment.CenterEnd).offset(x = 14.dp)) {
-                    IconButton(Icon.CLOSE, tr("Clear search", "Hapus pencarian"), size = 40) { onChange("") }
+                    IconButton(Icon.CLOSE, tr("Clear search", "Hapus pencarian"), size = 48) { onChange("") }
                 }
             }
         },
@@ -52,8 +52,8 @@ fun GroupRow(chosen: String?, groups: Collection<String> = Groups.keys, onChoose
             val active = chosen == name
             Row(
                 Modifier.press { onChoose(if (active) null else name) }.clip(CircleShape)
-                    .background(if (active) Cobalt else Card).semantics { selected = active }
-                    .height(44.dp).padding(start = 8.dp, end = 16.dp),
+                    .background(if (active) Primary else Card).semantics { selected = active }
+                    .height(Touch).padding(start = 8.dp, end = 16.dp),
                 Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
             ) {
                 Picture("group-$name", Modifier.size(34.dp))
@@ -95,7 +95,7 @@ fun Choice(text: String, chosen: Boolean, detail: String = "", onClick: () -> Un
     ) {
         Text(text, Modifier.weight(1f), color = Ink, fontSize = 15.sp)
         Text(detail, color = Quiet, fontSize = 13.sp)
-        Box(Modifier.size(18.dp)) { if (chosen) Glyph(Icon.CHECK, Cobalt, 18) }
+        Box(Modifier.size(18.dp)) { if (chosen) Glyph(Icon.CHECK, Primary, 18) }
     }
 }
 

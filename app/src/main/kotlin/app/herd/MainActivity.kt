@@ -198,7 +198,7 @@ private fun Herd(library: ExerciseLibrary) {
                                 group = it
                                 part = null
                             }
-                            Chip(if (liked) tr("Showing favorites. Tap for all", "Menampilkan favorit. Ketuk untuk semua") else tr("Show favorites", "Tampilkan favorit"), liked, Modifier.fillMaxWidth(), Cobalt, Card) { liked = !liked }
+                            Chip(if (liked) tr("Showing favorites. Tap for all", "Menampilkan favorit. Ketuk untuk semua") else tr("Show favorites", "Tampilkan favorit"), liked, Modifier.fillMaxWidth(), Primary, Card) { liked = !liked }
                             // A line about the filters only when some are on.
                             val on = listOfNotNull(part, gear)
                             if (on.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -221,7 +221,7 @@ private fun Herd(library: ExerciseLibrary) {
                         }
                     }
                     gridItems(shown, key = { it.id }) { item ->
-                        Column(Modifier.animateItem().press { open = item }.clip(RoundedCornerShape(22.dp)).background(Card).padding(12.dp)) {
+                        Column(Modifier.animateItem().press { open = item }.clip(RoundedCornerShape(20.dp)).background(Card).padding(12.dp)) {
                             Box {
                                 Picture(item.id, Modifier.fillMaxWidth().aspectRatio(1f))
                                 val liked = item.id in favorites
@@ -229,7 +229,7 @@ private fun Herd(library: ExerciseLibrary) {
                                     IconButton(
                                         if (liked) Icon.HEART_FULL else Icon.HEART,
                                         if (liked) tr("Remove from favorites", "Hapus dari favorit") else tr("Add to favorites", "Tambah ke favorit"),
-                                        tint = if (liked) Coral else Quiet, size = 40,
+                                        tint = if (liked) Coral else Quiet, size = 48,
                                     ) { toggleFavorite(item.id) }
                                 }
                             }
@@ -257,9 +257,9 @@ private fun Herd(library: ExerciseLibrary) {
                     Spacer(Modifier.width(8.dp))
                     Box {
                         val active = part != null || gear != null
-                        IconButton(Icon.FILTER, tr("Filters", "Filter"), if (active) Cobalt else Card, if (active) Color.White else Ink) { sheet = true }
+                        IconButton(Icon.FILTER, tr("Filters", "Filter"), if (active) Primary else Card, if (active) Color.White else Ink) { sheet = true }
                     }
-                } else Column(Modifier.heightIn(min = 52.dp), Arrangement.Center) {
+                } else Column(Modifier.heightIn(min = Touch), Arrangement.Center) {
                     Text(tab.label, color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Black)
                     if (tab == Tab.HISTORY) WeekSummary(saved)
                 }

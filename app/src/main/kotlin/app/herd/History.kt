@@ -109,7 +109,7 @@ private fun Muscles(history: List<Record>, exercises: List<Exercise>) {
         Text(tr("Last 7 days", "7 hari terakhir"), color = Quiet, fontSize = 13.sp)
         Text("$trained of ${total.size} muscles trained", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Box(Modifier.fillMaxWidth().height(10.dp).background(Mist, CircleShape)) {
-            Box(Modifier.fillMaxWidth(trained / total.size.toFloat()).fillMaxHeight().background(Cobalt, CircleShape))
+            Box(Modifier.fillMaxWidth(trained / total.size.toFloat()).fillMaxHeight().background(Primary, CircleShape))
         }
         Text("The ring compares each muscle with your most trained one. Numbers are sets.", color = Quiet, fontSize = 12.sp)
     }
@@ -124,7 +124,7 @@ private fun Muscles(history: List<Record>, exercises: List<Exercise>) {
                 val sets = total[name] ?: 0.0
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     val track = Mist
-                    val fill = Cobalt
+                    val fill = Primary
                     Box(Modifier.size(64.dp), Alignment.Center) {
                         Canvas(Modifier.fillMaxSize().padding(3.dp)) {
                             drawArc(track, 0f, 360f, false, style = Stroke(5.dp.toPx()))
@@ -133,7 +133,7 @@ private fun Muscles(history: List<Record>, exercises: List<Exercise>) {
                         Picture("muscle-$name", Modifier.size(44.dp).clip(CircleShape).alpha(if (sets > 0) 1f else 0.35f))
                     }
                     Text(name, color = if (sets > 0) Ink else Quiet, fontSize = 11.sp, maxLines = 1)
-                    Text(sets.sets(), color = if (sets > 0) Cobalt else Coral, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(sets.sets(), color = if (sets > 0) Primary else Coral, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
             }
             repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
@@ -185,15 +185,9 @@ fun HistoryScreen(saved: SharedPreferences, exercises: List<Exercise>, modifier:
     var open by remember { mutableStateOf<String?>(null) }
     fun show(p: Boolean, m: Boolean, c: Boolean) { progress = p; muscles = m; calendar = c; open = null }
     Column(modifier.verticalScroll(rememberScrollState()).padding(padding), Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth().background(Card, CircleShape).padding(4.dp)) {
-            val at = if (calendar) 1 else if (progress) 2 else if (muscles) 3 else 0
-            listOf(tr("Workouts", "Latihan selesai"), tr("Calendar", "Kalender"), tr("Progress", "Perkembangan"), tr("Muscles", "Otot")).forEachIndexed { n, label ->
-                Box(
-                    Modifier.weight(1f).press { show(n == 2, n == 3, n == 1) }.background(if (at == n) Cobalt else Card, CircleShape)
-                        .semantics { selected = at == n }.height(40.dp),
-                    Alignment.Center,
-                ) { Text(label, color = if (at == n) Color.White else Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
-            }
+        val at = if (calendar) 1 else if (progress) 2 else if (muscles) 3 else 0
+        Segmented(listOf(tr("Workouts", "Sesi"), tr("Calendar", "Kalender"), tr("Progress", "Progres"), tr("Muscles", "Otot")), at, Card) { n ->
+            show(n == 2, n == 3, n == 1)
         }
         if (history.isEmpty()) Text(tr("Finish a workout and it shows up here.", "Selesaikan latihan dan hasilnya muncul di sini."), color = Quiet)
         if (calendar) CalendarView(history.filter { it.items.isNotEmpty() })
@@ -218,13 +212,13 @@ fun HistoryScreen(saved: SharedPreferences, exercises: List<Exercise>, modifier:
                 }
             }
             if (open == key && editing == r.start) r.items.forEachIndexed { i, s ->
-                Text(names[s.id] ?: s.id, color = Cobalt, fontSize = 14.sp)
+                Text(names[s.id] ?: s.id, color = Primary, fontSize = 14.sp)
                 SetTable(s.sets, { sets ->
                     val new = r.copy(items = r.items.mapIndexed { j, old -> if (i == j) s.copy(sets = sets) else old })
                     store(history.map { if (it.start == r.start) new else it }, new)
                 }, mode = s.mode)
             } else if (open == key) for (s in r.items) {
-                Text(names[s.id] ?: s.id, color = Cobalt, fontSize = 14.sp)
+                Text(names[s.id] ?: s.id, color = Primary, fontSize = 14.sp)
                 Text(s.sets.joinToString("\n") {
                     val value = when (s.mode) {
                         "time" -> "${it.kg.ifEmpty { "0" }} kg · ${it.reps} sec"

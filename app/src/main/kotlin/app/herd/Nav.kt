@@ -38,11 +38,11 @@ fun NavItems(current: Tab, update: Boolean, onSelect: (Tab) -> Unit) {
             val active = tab == current
             Box(
                 Modifier.weight(1f).press { onSelect(tab) }.clip(CircleShape)
-                    .background(animateColorAsState(if (active) Ink.copy(alpha = 0.13f) else Color.Transparent, label = "nav").value)
-                    .semantics { contentDescription = tab.label; selected = active }.height(52.dp),
+                    .background(animateColorAsState(if (active) Primary.copy(alpha = if (Dark) 0.35f else 0.14f) else Color.Transparent, label = "nav").value)
+                    .semantics { contentDescription = tab.label; selected = active }.height(Touch),
                 Alignment.Center,
             ) {
-                Glyph(tab.icon, if (active) Ink else Quiet, 24)
+                Glyph(tab.icon, if (active) Accent else Quiet, 24)
                 if (tab == Tab.SETTINGS && update) Box(Modifier.offset(12.dp, (-11).dp).size(8.dp).background(Coral, CircleShape))
             }
         }

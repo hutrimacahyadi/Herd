@@ -48,7 +48,7 @@ fun FavoritesScreen(
             }
             items(list, key = { it.id }) { e ->
                 Column(
-                    Modifier.animateItem().fillMaxWidth().background(Card, RoundedCornerShape(24.dp)).padding(16.dp),
+                    Modifier.animateItem().fillMaxWidth().background(Card, RoundedCornerShape(20.dp)).padding(16.dp),
                     Arrangement.spacedBy(12.dp),
                 ) {
                     Row(Modifier.fillMaxWidth().press { onOpen(e) }, Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
