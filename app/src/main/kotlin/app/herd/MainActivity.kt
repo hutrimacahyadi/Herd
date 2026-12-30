@@ -120,6 +120,7 @@ private fun Herd(library: ExerciseLibrary) {
         }
         logging = true
     }
+    WatchBridge(workout, exercises, saved, onStart = ::start, onChange = ::train)
     fun toggleFavorite(id: String) {
         favorites = if (id in favorites) favorites - id else favorites + id
         saved.edit().putStringSet("favorites", favorites).apply()

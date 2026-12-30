@@ -98,6 +98,7 @@ private fun card(context: Context, uri: Uri, record: Record, exercises: List<Exe
     text("Set", 1008f, 1585f, 34f, Color.LTGRAY, true)
     text("${record.items.sumOf { it.sets.size }}", 1008f, 1665f, 64f, right = true)
     text("${record.items.size} " + tr("exercises", "latihan"), 72f, 1750f, 38f, Color.LTGRAY)
+    if (record.bpm > 0) text("♥ ${record.bpm} bpm  ·  ${record.kcal} kcal", 1008f, 1750f, 38f, right = true)
     val groups = Groups.filter { g -> g.value.any { (muscles[it] ?: 0f) >= 0.5f } }.keys
     text(groups.joinToString("  ·  "), 72f, 1820f, 38f)
     return out

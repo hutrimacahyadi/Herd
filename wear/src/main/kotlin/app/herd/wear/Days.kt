@@ -53,7 +53,7 @@ private fun days(item: DataItem): List<Day> {
 
 /** One page for each training day. Tap a page to start. */
 @Composable
-fun Days(onStart: () -> Unit) {
+fun Days(onStart: (Int) -> Unit) {
     val context = LocalContext.current
     var list by remember { mutableStateOf(emptyList<Day>()) }
     DisposableEffect(Unit) {
@@ -83,7 +83,7 @@ fun Days(onStart: () -> Unit) {
     ) {
         VerticalPager(pager, Modifier.fillMaxSize()) { page ->
             val day = list.getOrNull(page)
-            Box(Modifier.fillMaxSize().clickable(onClick = onStart), Alignment.Center) {
+            Box(Modifier.fillMaxSize().clickable { onStart(if (day == null) -1 else page) }, Alignment.Center) {
                 Body(day?.muscles.orEmpty())
                 Column(Modifier.align(Alignment.BottomCenter).padding(horizontal = 24.dp, vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(day?.name ?: "Start", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)

@@ -29,18 +29,21 @@ import java.text.DateFormat
 import java.util.Calendar
 import java.util.Date
 
-data class Record(val name: String, val start: Long, val end: Long, val items: List<Step>) {
-    fun json(): JSONObject = JSONObject().put("name", name).put("start", start).put("end", end)
+data class Record(val name: String, val start: Long, val end: Long, val items: List<Step>, val bpm: Int = 0, val maxBpm: Int = 0, val kcal: Int = 0) {
+    fun json(): JSONObject = JSONObject().put("name", name).put("start", start).put("end", end).put("bpm", bpm).put("maxBpm", maxBpm).put("kcal", kcal)
         .put("items", JSONArray(items.map { it.json() }))
 }
 
 fun Workout.record() = Record(name, start, System.currentTimeMillis(),
-    items.map { s -> s.copy(sets = s.sets.filter { it.done }) }.filter { it.sets.isNotEmpty() })
+    items.map { s -> s.copy(sets = s.sets.filter { it.done }) }.filter { it.sets.isNotEmpty() },
+    if (Heart.start == start && Heart.count > 0) (Heart.sum / Heart.count).toInt() else 0,
+    if (Heart.start == start) Heart.max else 0,
+    if (Heart.start == start) Heart.kcal else 0)
 
 fun SharedPreferences.history(): List<Record> {
     val all = JSONArray(getString("history", "[]"))
     return List(all.length()) {
-        all.getJSONObject(it).run { Record(getString("name"), getLong("start"), getLong("end"), getJSONArray("items").toSteps()) }
+        all.getJSONObject(it).run { Record(getString("name"), getLong("start"), getLong("end"), getJSONArray("items").toSteps(), optInt("bpm"), optInt("maxBpm"), optInt("kcal")) }
     }
 }
 
@@ -196,6 +199,7 @@ fun HistoryScreen(saved: SharedPreferences, exercises: List<Exercise>, modifier:
             val key = "${r.start}"
             WorkoutSummary(r, history, names, open == key) { open = if (open == key) null else key }
             if (open == key) {
+                if (r.bpm > 0) Text("♥ ${r.bpm} bpm (max ${r.maxBpm}) · ${r.kcal} kcal", color = Ink, fontSize = 14.sp)
                 ShareButton(r, exercises)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Action(if (editing == r.start) tr("Done", "Selesai") else tr("Edit", "Ubah"), Modifier.weight(1f), Style.NEUTRAL) {

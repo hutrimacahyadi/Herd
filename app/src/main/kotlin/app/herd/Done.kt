@@ -65,6 +65,11 @@ fun DoneScreen(record: Record, notes: List<String>, exercises: List<Exercise>, s
                 Tile(tr("Lifted (kg)", "Beban (kg)"), "%,d".format(record.volume().toLong()), Modifier.weight(1f))
                 Tile("Set", "${record.items.sumOf { it.sets.size }}", Modifier.weight(1f))
             }
+            if (record.bpm > 0) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+                Tile(tr("Avg bpm", "Rata-rata bpm"), "${record.bpm}", Modifier.weight(1f))
+                Tile(tr("Max bpm", "Bpm tertinggi"), "${record.maxBpm}", Modifier.weight(1f))
+                Tile("kcal", "${record.kcal}", Modifier.weight(1f))
+            }
             for (note in notes) Text("🏆 $note", color = Accent, fontSize = 14.sp, textAlign = TextAlign.Center)
             Panel {
                 Text(tr("Share your workout", "Bagikan latihanmu"), color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)

@@ -1,6 +1,8 @@
 package app.herd.wear
 
 import android.content.Intent
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -34,19 +36,26 @@ class MainActivity : ComponentActivity() {
             val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
                 if (allowed()) startForegroundService(service)
             }
-            fun toggle() {
-                if (Live.running) stopService(service) else if (allowed()) startForegroundService(service) else ask.launch(needed)
+            fun record() {
+                if (allowed()) startForegroundService(service) else ask.launch(needed)
             }
-            if (!Live.running) Days(::toggle)
-            else Column(Modifier.fillMaxSize().background(Color.Black), Arrangement.Center, Alignment.CenterHorizontally) {
-                Text("♥ ${if (Live.bpm > 0) Live.bpm else "–"}", color = Color.White, fontSize = 40.sp)
-                Text("${Live.kcal} kcal", color = Color.LightGray, fontSize = 16.sp)
-                Spacer(Modifier.height(12.dp))
-                Button(
-                    ::toggle,
-                    Modifier.height(48.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xff1275d2), contentColor = Color.White),
-                ) { Text("Stop") }
+            val state = phoneState()
+            val workout = state?.getLong("start") ?: 0L
+            // The workout that the watch already follows, so Stop is not undone at once.
+            var followed by rememberSaveable { mutableStateOf(0L) }
+            LaunchedEffect(workout) {
+                if (workout != 0L && workout != followed) {
+                    followed = workout
+                    if (!Live.running) record()
+                } else if (workout == 0L && followed != 0L) {
+                    followed = 0L
+                    stopService(service)
+                }
+            }
+            if (Live.running) Session(state) { stopService(service) }
+            else Days { program ->
+                if (workout == 0L && program >= 0) toPhone(this, "start:$program")
+                record()
             }
         }
     }
