@@ -10,6 +10,15 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color as Tone
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -54,8 +63,12 @@ private fun card(context: Context, uri: Uri, record: Record, exercises: List<Exe
         paint.textAlign = if (right) Paint.Align.RIGHT else Paint.Align.LEFT
         c.drawText(s, x, y, paint)
     }
-    text("Herd", 72f, 140f, 56f)
-    text(DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(record.start)), 1008f, 135f, 40f, right = true)
+    // The logo of the app on its blue tile. The launcher picture has wide margins.
+    paint.color = 0xFF1275D2.toInt()
+    c.drawRoundRect(RectF(72f, 72f, 192f, 192f), 34f, 34f, paint)
+    val logo = BitmapFactory.decodeResource(context.resources, R.drawable.ic_logo, BitmapFactory.Options().apply { inScaled = false })
+    c.drawBitmap(logo, Rect(108, 108, 324, 324), RectF(72f, 72f, 192f, 192f), paint)
+    text(DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(record.start)), 1008f, 146f, 40f, right = true)
 
     val byId = exercises.associateBy { it.id }
     val muscles = record.items.flatMap { byId[it.id]?.muscles.orEmpty() }.groupBy { it.name }
@@ -114,15 +127,25 @@ fun ShareButton(record: Record, exercises: List<Exercise>) {
             gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }
     }
-    if (failed) androidx.compose.material3.Text(tr("Could not make the picture.", "Gagal membuat gambar."), color = Danger)
+    if (failed) Text(tr("Could not make the picture.", "Gagal membuat gambar."), color = Danger)
     result?.let { bitmap ->
-        Image(bitmap.asImageBitmap(), null, Modifier.fillMaxWidth().height(320.dp))
-        Action(tr("Save & share", "Simpan & bagikan"), Modifier.fillMaxWidth()) {
-            val uri = newImage(context) ?: return@Action
-            context.contentResolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.JPEG, 92, it) }
-            val send = Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, uri)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            context.startActivity(Intent.createChooser(send, null))
+        Dialog(onDismissRequest = { result = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Column(Modifier.fillMaxSize().background(Tone.Black).padding(16.dp), Arrangement.spacedBy(16.dp)) {
+                Image(bitmap.asImageBitmap(), null, Modifier.weight(1f).fillMaxWidth(), contentScale = ContentScale.Fit)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(
+                        Modifier.weight(1f).height(Touch).clip(CircleShape).background(Tone.White.copy(alpha = 0.16f)).press { result = null },
+                        Alignment.Center,
+                    ) { Text(tr("Close", "Tutup"), color = Tone.White) }
+                    Action(tr("Save & share", "Simpan & bagikan"), Modifier.weight(1f), Style.PRIMARY) {
+                        val uri = newImage(context) ?: return@Action
+                        context.contentResolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+                        val send = Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, uri)
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        context.startActivity(Intent.createChooser(send, null))
+                    }
+                }
+            }
         }
     }
 }

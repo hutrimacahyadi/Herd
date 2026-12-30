@@ -336,10 +336,7 @@ private fun Herd(library: ExerciseLibrary) {
             keep(programs + plan)
             planning = false
         }
-        summary?.let { text -> Sheet(tr("Workout done", "Latihan selesai"), { summary = null }) {
-            Text(text, color = Quiet)
-            finished?.let { ShareButton(it, exercises) }
-        } }
+        summary?.let { text -> finished?.let { DoneScreen(it, text.lines().drop(1), exercises, saved) { summary = null } } }
         adding?.let { exercise ->
             BackHandler { adding = null }
             Column(
