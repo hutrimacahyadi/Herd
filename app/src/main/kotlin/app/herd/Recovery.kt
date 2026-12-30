@@ -30,8 +30,8 @@ fun RecoveryPanel(history: List<Record>, exercises: List<Exercise>) {
     val tired = Color(0xFFE5484D)
     val half = Color(0xFFF5A524)
     val ready = Color(0xFF30A46C)
-    Panel {
-        Text(tr("Muscle recovery", "Pemulihan otot"), color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+    val resting = MapMuscles.count { (hours[it] ?: 48) < 48 }
+    Fold(tr("Muscle recovery", "Pemulihan otot"), if (resting == 0) tr("All muscles ready", "Semua otot siap") else tr("$resting muscles still recovering", "$resting otot masih pulih")) {
         // The body of the animations, drawn by motions/thumbs.py during the build.
         Row(Modifier.fillMaxWidth()) {
             for (side in listOf("front", "back")) Box(Modifier.weight(1f).aspectRatio(0.5f)) {

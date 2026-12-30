@@ -25,13 +25,10 @@ private fun parse(text: String) = text.split(';').filter { '=' in it }
 fun WeightPanel(saved: SharedPreferences) {
     var all by remember { mutableStateOf(parse(saved.getString("weights", "") ?: "")) }
     var input by remember { mutableStateOf("") }
-    Panel {
-        Text(tr("Body weight", "Berat badan"), color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        if (all.isEmpty()) Text(tr("No entries yet.", "Belum ada catatan."), color = Quiet, fontSize = 13.sp)
-        else {
+    Fold(tr("Body weight", "Berat badan"), if (all.isEmpty()) tr("No entries yet", "Belum ada catatan") else "${all.getValue(all.lastKey())} kg") {
+        if (all.isNotEmpty()) {
             val last = all.getValue(all.lastKey())
             val change = last - all.getValue(all.firstKey())
-            Text("$last kg", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Black)
             Text(tr("Change since ${all.firstKey()}: ${"%+.1f".format(change)} kg", "Perubahan sejak ${all.firstKey()}: ${"%+.1f".format(change)} kg"), color = Quiet, fontSize = 13.sp)
             val shown = all.values.toList().takeLast(14)
             val low = shown.min()

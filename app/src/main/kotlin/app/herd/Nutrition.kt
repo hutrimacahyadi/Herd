@@ -18,17 +18,16 @@ import app.herd.player.Exercise
 import kotlin.math.roundToInt
 
 @Composable
-private fun NumberField(saved: SharedPreferences, key: String, hint: String, initial: String = ""): Float? {
-    var text by remember { mutableStateOf(saved.getString(key, initial) ?: initial) }
-    Text(hint, color = Quiet, fontSize = 12.sp)
-    BasicTextField(
-        text, { text = it.take(5); saved.edit().putString(key, text).apply() },
-        Modifier.fillMaxWidth().background(Mist, RoundedCornerShape(12.dp)).padding(12.dp),
-        textStyle = TextStyle(color = Ink, fontSize = 16.sp), singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-    )
-    return text.replace(',', '.').toFloatOrNull()
-}
+private fun NumberField(saved: SharedPreferences, key: String, hint: String, text: String, modifier: Modifier, onChange: (String) -> Unit) =
+    Column(modifier) {
+        Text(hint, color = Quiet, fontSize = 12.sp)
+        BasicTextField(
+            text, { onChange(it.take(5)); saved.edit().putString(key, it.take(5)).apply() },
+            Modifier.fillMaxWidth().background(Mist, RoundedCornerShape(12.dp)).padding(12.dp),
+            textStyle = TextStyle(color = Ink, fontSize = 16.sp), singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        )
+    }
 
 @Composable
 private fun Choice(saved: SharedPreferences, key: String, options: List<Pair<String, String>>, initial: String): String {
@@ -41,48 +40,67 @@ private fun Choice(saved: SharedPreferences, key: String, options: List<Pair<Str
 @Composable
 fun NutritionPanel(saved: SharedPreferences, exercises: List<Exercise>) {
     val lastWeight = saved.getString("weights", "")!!.substringAfterLast('=', "")
-    Panel {
-        Text(tr("Calories and protein", "Kalori dan protein"), color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        val kg = NumberField(saved, "bodyKg", tr("Weight (kg)", "Berat (kg)"), lastWeight)
-        val cm = NumberField(saved, "bodyCm", tr("Height (cm)", "Tinggi (cm)"))
-        val age = NumberField(saved, "bodyAge", tr("Age", "Usia"))
-        val sex = Choice(saved, "bodySex", listOf(tr("Male", "Pria") to "m", tr("Female", "Wanita") to "f"), "m")
-        Text(tr("Daily activity", "Aktivitas harian"), color = Quiet, fontSize = 12.sp)
-        val activity = Choice(saved, "bodyActive", listOf(tr("Low", "Ringan") to "1.375", tr("Medium", "Sedang") to "1.55", tr("High", "Berat") to "1.725"), "1.375")
-        if (kg == null || cm == null || age == null || kg !in 30f..300f || cm !in 120f..230f) {
-            Text(tr("Fill in weight, height and age.", "Isi berat, tinggi, dan usia."), color = Quiet, fontSize = 13.sp)
-        } else if (age < 18) {
-            Text(tr("These targets are for adults. Ask a doctor or dietitian.", "Hitungan ini untuk orang dewasa. Tanyakan ke dokter atau ahli gizi."), color = Ink, fontSize = 13.sp)
-        } else {
-            val bmi = kg / (cm / 100 * cm / 100)
-            val (band, advice) = when {
-                bmi < 18.5f -> tr("underweight", "berat kurang") to tr("Suggestion: build muscle and gain weight.", "Saran: bangun otot dan naikkan berat badan.")
-                bmi < 23f -> tr("normal", "normal") to tr("Suggestion: build muscle.", "Saran: bangun otot.")
-                bmi < 25f -> tr("above normal", "berlebih") to tr("Suggestion: lose fat slowly while lifting.", "Saran: turunkan lemak perlahan sambil latihan beban.")
-                else -> tr("obese range", "rentang obesitas") to tr("Suggestion: lose weight, and keep lifting.", "Saran: turunkan berat badan, tetap latihan beban.")
+    var kgText by remember(lastWeight) { mutableStateOf(saved.getString("bodyKg", lastWeight) ?: lastWeight) }
+    var cmText by remember { mutableStateOf(saved.getString("bodyCm", "") ?: "") }
+    var ageText by remember { mutableStateOf(saved.getString("bodyAge", "") ?: "") }
+    var sex by remember { mutableStateOf(saved.getString("bodySex", "m") ?: "m") }
+    var active by remember { mutableStateOf(saved.getString("bodyActive", "1.375") ?: "1.375") }
+    var picked by remember { mutableStateOf(saved.getString("bodyGoal", null)) }
+
+    fun number(t: String) = t.replace(',', '.').toFloatOrNull()
+    val kg = number(kgText)?.takeIf { it in 30f..300f }
+    val cm = number(cmText)?.takeIf { it in 120f..230f }
+    val age = number(ageText)
+    val ready = kg != null && cm != null && age != null && age >= 18
+    val bmi = if (kg != null && cm != null) kg / (cm / 100 * cm / 100) else 0f
+    val goal = if (bmi < 18.5f) "build" else picked ?: if (bmi >= 23f) "cut" else "build"
+    var calories = 0f
+    var protein = 0f
+    if (ready) {
+        val base = 10 * kg!! + 6.25f * cm!! - 5 * age!! + if (sex == "m") 5 else -161
+        val daily = base * active.toFloat()
+        calories = if (goal == "build") daily + 300 else maxOf(daily - 500, base, if (sex == "m") 1500f else 1200f)
+        // Above BMI 25, protein follows the weight at BMI 25, not total weight.
+        protein = 1.6f * minOf(kg, 25 * cm / 100 * cm / 100)
+    }
+    val result = "${(calories / 10).roundToInt() * 10} kcal · ${protein.roundToInt()} g protein"
+
+    Fold(tr("Calories and protein", "Kalori dan protein"), if (ready) result else tr("Fill in your data", "Isi data tubuh")) {
+        if (ready) {
+            val band = when {
+                bmi < 18.5f -> tr("underweight", "berat kurang")
+                bmi < 23f -> tr("normal", "normal")
+                bmi < 25f -> tr("above normal", "berlebih")
+                else -> tr("obese range", "rentang obesitas")
             }
-            Text("BMI ${"%.1f".format(bmi)} ($band)", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            Text(advice, color = Ink, fontSize = 13.sp)
-            var goal = Choice(saved, "bodyGoal", listOf(tr("Build muscle", "Bangun otot") to "build", tr("Lose weight", "Turunkan berat") to "cut"), if (bmi >= 23f) "cut" else "build")
-            if (bmi < 18.5f) goal = "build"
-            val base = 10 * kg + 6.25f * cm - 5 * age + if (sex == "m") 5 else -161
-            val daily = base * activity.toFloat()
-            val calories = if (goal == "build") daily + 300 else maxOf(daily - 500, base, if (sex == "m") 1500f else 1200f)
-            // Above BMI 25, protein follows the weight at BMI 25, not total weight.
-            val protein = 1.6f * minOf(kg, 25 * cm / 100 * cm / 100)
-            Text("${(calories / 10).roundToInt() * 10} kcal · ${protein.roundToInt()} g protein " + tr("a day", "per hari"), color = Cobalt, fontSize = 18.sp, fontWeight = FontWeight.Black)
+            Text("BMI ${"%.1f".format(bmi)} ($band)", color = Ink, fontSize = 14.sp)
+            if (bmi >= 18.5f) Segments(listOf(tr("Build muscle", "Bangun otot") to "build", tr("Lose weight", "Turunkan berat") to "cut"), goal) {
+                picked = it; saved.edit().putString("bodyGoal", it).apply()
+            }
+        } else if (age != null && age < 18) {
+            Text(tr("These targets are for adults. Ask a doctor or dietitian.", "Hitungan ini untuk orang dewasa. Tanyakan ke dokter atau ahli gizi."), color = Ink, fontSize = 13.sp)
+        }
+        FoldRow(tr("Body data", "Data tubuh"), "") {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NumberField(saved, "bodyKg", tr("Weight (kg)", "Berat (kg)"), kgText, Modifier.weight(1f)) { kgText = it }
+                NumberField(saved, "bodyCm", tr("Height (cm)", "Tinggi (cm)"), cmText, Modifier.weight(1f)) { cmText = it }
+                NumberField(saved, "bodyAge", tr("Age", "Usia"), ageText, Modifier.weight(1f)) { ageText = it }
+            }
+            sex = Choice(saved, "bodySex", listOf(tr("Male", "Pria") to "m", tr("Female", "Wanita") to "f"), "m")
+            Text(tr("Daily activity", "Aktivitas harian"), color = Quiet, fontSize = 12.sp)
+            active = Choice(saved, "bodyActive", listOf(tr("Low", "Ringan") to "1.375", tr("Medium", "Sedang") to "1.55", tr("High", "Berat") to "1.725"), "1.375")
+        }
+        if (ready) FoldRow(tr("Suggested moves", "Saran gerakan"), tr("3 days a week", "3 hari seminggu")) {
             val build = goal == "build"
-            Text(tr("Suggested moves, 3 days a week", "Saran gerakan, 3 hari seminggu"), color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            val wanted = if (build) listOf("Barbell Squat", "Barbell Bench Press", "Lat Pulldown", "Barbell Romanian Deadlift", "Barbell Overhead Press", "Barbell Bent Over Row")
+            else listOf("Dumbbell Goblet Squat", "Push Up", "Lat Pulldown", "Barbell Hip Thrust", "Dumbbell Bench Press", "Bodyweight Squat")
             Text(
                 if (build) tr("3–4 sets of 8–12 reps, rest 90 seconds", "3–4 set, 8–12 repetisi, istirahat 90 detik")
                 else tr("3 sets of 10–15 reps, plus 150 minutes of brisk walking a week", "3 set, 10–15 repetisi, ditambah jalan cepat 150 menit seminggu"),
                 color = Quiet, fontSize = 13.sp,
             )
-            val wanted = if (build) listOf("Barbell Squat", "Barbell Bench Press", "Lat Pulldown", "Barbell Romanian Deadlift", "Barbell Overhead Press", "Barbell Bent Over Row")
-            else listOf("Dumbbell Goblet Squat", "Push Up", "Lat Pulldown", "Barbell Hip Thrust", "Dumbbell Bench Press", "Bodyweight Squat")
-            for (name in wanted.filter { w -> exercises.any { it.name == w } }) Text("• $name", color = Ink, fontSize = 14.sp)
-            Text(tr("Start light and get the form right first.", "Mulai dari beban ringan dan rapikan teknik dulu."), color = Quiet, fontSize = 12.sp)
-            Text(tr("An estimate, not medical advice. BMI does not tell muscle from fat.", "Perkiraan, bukan saran medis. BMI tidak membedakan otot dan lemak."), color = Quiet, fontSize = 12.sp)
+            Text(wanted.filter { w -> exercises.any { it.name == w } }.joinToString(", "), color = Ink, fontSize = 14.sp)
         }
+        Text(tr("An estimate, not medical advice.", "Perkiraan, bukan saran medis."), color = Quiet, fontSize = 12.sp)
     }
 }
