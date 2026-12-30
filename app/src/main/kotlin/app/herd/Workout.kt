@@ -1,5 +1,6 @@
 package app.herd
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.SharedPreferences
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -112,11 +113,13 @@ fun ModeButton(step: Step, onChange: (Step) -> Unit) {
 private fun String.bump(by: Double) = (number() + by).coerceAtLeast(0.0).toString().removeSuffix(".0")
 
 @Composable
-private fun Adjust(label: String, onLess: () -> Unit, onMore: () -> Unit) =
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        Action("−", Modifier.width(72.dp), Style.NEUTRAL, onClick = onLess)
-        Text(label, Modifier.weight(1f), color = Ink, fontSize = 14.sp, textAlign = TextAlign.Center)
-        Action("+", Modifier.width(72.dp), Style.NEUTRAL, onClick = onMore)
+private fun Adjust(label: String, modifier: Modifier, onLess: () -> Unit, onMore: () -> Unit) =
+    Column(modifier, Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
+        Text(label, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Action("−", Modifier.weight(1f), Style.NEUTRAL, onClick = onLess)
+            Action("+", Modifier.weight(1f), Style.NEUTRAL, onClick = onMore)
+        }
     }
 
 @Composable
@@ -128,10 +131,15 @@ private fun QuickInput(step: Step, onChange: (Step) -> Unit) {
     val far = step.mode == "distance"
     val load = if (far) 0.5 else 2.5
     val count = if (step.mode == "") 1.0 else 5.0
-    Adjust("Set ${at + 1}: ${row.kg.ifEmpty { "0" }} ${if (far) "km" else "kg"}",
-        { set(row.copy(kg = row.kg.bump(-load))) }, { set(row.copy(kg = row.kg.bump(load))) })
-    Adjust("${row.reps.ifEmpty { "0" }} ${if (step.mode == "") "reps" else "sec"}",
-        { set(row.copy(reps = row.reps.bump(-count))) }, { set(row.copy(reps = row.reps.bump(count))) })
+    Column(Modifier.background(Mist, RoundedCornerShape(16.dp)).padding(12.dp), Arrangement.spacedBy(8.dp)) {
+        Text(tr("Adjust set ${at + 1}", "Atur set ${at + 1}"), color = Quiet, fontSize = 13.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Adjust("${row.kg.ifEmpty { "0" }} ${if (far) "km" else "kg"}", Modifier.weight(1f),
+                { set(row.copy(kg = row.kg.bump(-load))) }, { set(row.copy(kg = row.kg.bump(load))) })
+            Adjust("${row.reps.ifEmpty { "0" }} ${if (step.mode == "") "reps" else "sec"}", Modifier.weight(1f),
+                { set(row.copy(reps = row.reps.bump(-count))) }, { set(row.copy(reps = row.reps.bump(count))) })
+        }
+    }
 }
 
 /** Exercises that work the same main muscles, closest first. */
@@ -222,6 +230,9 @@ fun WorkoutScreen(
     var noting by remember { mutableStateOf(setOf<Int>()) }
     var confirmFinish by remember { mutableStateOf(false) }
     var confirmDiscard by remember { mutableStateOf(false) }
+    // One exercise is open at a time: the one tapped, or else the first with sets left.
+    var focus by rememberSaveable { mutableStateOf<Int?>(null) }
+    val current = focus ?: workout.items.indexOfFirst { step -> step.sets.any { !it.done } }
     val view = LocalView.current
     DisposableEffect(view) {
         view.keepScreenOn = true
@@ -249,14 +260,15 @@ fun WorkoutScreen(
                     if (workout.sets > 0 || confirmFinish) onFinish() else confirmFinish = true
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 8.dp)) {
-                for ((label, value) in listOf(
-                    "Duration" to duration(workout.start, now),
-                    tr("Volume", "Volume") to "${workout.volume.toLong()} kg",
-                    tr("Sets", "Set") to "${workout.sets}",
-                )) Column(Modifier.weight(1f)) {
-                    Text(label, color = Quiet, fontSize = 12.sp)
-                    Text(value, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Column(Modifier.padding(horizontal = 12.dp).fillMaxWidth().background(Card, RoundedCornerShape(24.dp)).padding(20.dp), Arrangement.spacedBy(10.dp)) {
+                val total = workout.items.sumOf { it.sets.size }
+                val done = workout.items.sumOf { step -> step.sets.count { it.done } }
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(duration(workout.start, now), Modifier.weight(1f), color = Ink, style = TextStyle(fontFeatureSettings = "tnum"), fontSize = 34.sp, fontWeight = FontWeight.Black)
+                    Text("$done/$total set, ${workout.volume.toLong()} kg", Modifier.padding(bottom = 6.dp), color = Quiet, fontSize = 14.sp)
+                }
+                Box(Modifier.fillMaxWidth().height(8.dp).background(Mist, CircleShape)) {
+                    Box(Modifier.fillMaxWidth(done / maxOf(total, 1).toFloat()).fillMaxHeight().background(Cobalt, CircleShape))
                 }
             }
             LazyColumn(Modifier.weight(1f), list, PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -268,7 +280,18 @@ fun WorkoutScreen(
                             "${kg.ifEmpty { "0" }} × $reps"
                         }.orEmpty()
                     }
-                    Panel {
+                    if (i != current) Row(
+                        Modifier.fillMaxWidth().press { focus = i }.background(Card, RoundedCornerShape(24.dp)).padding(16.dp),
+                        Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+                    ) {
+                        val done = step.sets.count { it.done }
+                        Picture(step.id, Modifier.size(44.dp).clip(CircleShape).background(Mist))
+                        Column(Modifier.weight(1f)) {
+                            Text(exercise?.name ?: step.id, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text(tr("$done of ${step.sets.size} sets", "$done dari ${step.sets.size} set"), color = Quiet, fontSize = 13.sp)
+                        }
+                        if (done == step.sets.size) Glyph(Icon.CHECK, Accent) else Glyph(Icon.DOWN, Quiet)
+                    } else Panel {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Row(
                                 Modifier.weight(1f).press { exercise?.let(onForm) },
@@ -298,13 +321,14 @@ fun WorkoutScreen(
                                 setItem(i, step.copy(sets = step.sets.map { if (it.done || it.type != "") it else it.copy(kg = kg) }))
                             }
                         }
-                        ModeButton(step) { setItem(i, it) }
-                        Text("Tap a set number: W warm-up, D drop, F failure", color = Quiet, fontSize = 11.sp)
+                        Text(tr("Tap a set number: W warm-up, D drop, F failure", "Ketuk nomor set: W pemanasan, D drop, F gagal"), color = Quiet, fontSize = 12.sp)
                         SetTable(step.sets, { setItem(i, step.copy(sets = it)) }, previous, step.mode) { ticked ->
                             confirmFinish = false
                             val end = if (step.rest > 0) System.currentTimeMillis() + step.rest * 1000L else 0L
                             val new = workout.items.mapIndexed { j, s -> if (i == j) step.copy(sets = ticked) else s }
                             onChange(workout.copy(items = new, restEnd = end))
+                            // The last tick moves on to the next exercise with sets left.
+                            focus = if (ticked.all { it.done }) null else i
                         }
                         QuickInput(step) { setItem(i, it) }
                     }
@@ -319,14 +343,23 @@ fun WorkoutScreen(
                 }
             }
             val left = (workout.restEnd - now + 999) / 1000
-            if (left > 0) Row(
-                Modifier.fillMaxWidth().padding(12.dp).background(Card, CircleShape).padding(8.dp),
-                Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+            if (left > 0) Column(
+                Modifier.fillMaxWidth().padding(12.dp).background(Card, RoundedCornerShape(24.dp)).padding(16.dp),
+                Arrangement.spacedBy(10.dp),
             ) {
-                Text("Rest ${left}s", Modifier.weight(1f).padding(start = 12.dp), Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Action("−15", style = Style.NEUTRAL) { onChange(workout.copy(restEnd = workout.restEnd - 15000)) }
-                Action("+15", style = Style.NEUTRAL) { onChange(workout.copy(restEnd = workout.restEnd + 15000)) }
-                Action(tr("Skip", "Lewati"), style = Style.PRIMARY) { onChange(workout.copy(restEnd = 0)) }
+                val full = remember(workout.restEnd) { left }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(tr("Rest", "Istirahat"), Modifier.weight(1f), color = Quiet, fontSize = 15.sp)
+                    Text("%d:%02d".format(left / 60, left % 60), color = Ink, style = TextStyle(fontFeatureSettings = "tnum"), fontSize = 40.sp, fontWeight = FontWeight.Black)
+                }
+                Box(Modifier.fillMaxWidth().height(8.dp).background(Mist, CircleShape)) {
+                    Box(Modifier.fillMaxWidth((left.toFloat() / full).coerceIn(0f, 1f)).fillMaxHeight().background(Cobalt, CircleShape))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Action("−15", Modifier.weight(1f), Style.NEUTRAL) { onChange(workout.copy(restEnd = workout.restEnd - 15000)) }
+                    Action("+15", Modifier.weight(1f), Style.NEUTRAL) { onChange(workout.copy(restEnd = workout.restEnd + 15000)) }
+                    Action(tr("Skip", "Lewati"), Modifier.weight(1.4f), Style.PRIMARY) { onChange(workout.copy(restEnd = 0)) }
+                }
             }
         }
         val chosen = menu?.let { workout.items.getOrNull(it) }
@@ -334,8 +367,10 @@ fun WorkoutScreen(
         fun close() {
             menu = null
             noting = emptySet()
+            focus = null
         }
         if (chosen != null) Sheet(byId[chosen.id]?.name ?: chosen.id, { menu = null }) {
+            ModeButton(chosen) { setItem(at, it); menu = null }
             if (chosen.sets.size > 1) Choice(tr("Remove last set", "Hapus set terakhir"), false) { setItem(at, chosen.copy(sets = chosen.sets.dropLast(1))); close() }
             if (at > 0) Choice(tr("Move up", "Naikkan"), false) { setItems(workout.items.toMutableList().also { it.add(at - 1, it.removeAt(at)) }); close() }
             Choice(tr("Replace exercise", "Ganti latihan"), false) { swapping = at; close() }
