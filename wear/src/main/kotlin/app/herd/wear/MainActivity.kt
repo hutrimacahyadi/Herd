@@ -34,15 +34,19 @@ class MainActivity : ComponentActivity() {
             val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
                 if (allowed()) startForegroundService(service)
             }
-            Column(Modifier.fillMaxSize().background(Color.Black), Arrangement.Center, Alignment.CenterHorizontally) {
+            fun toggle() {
+                if (Live.running) stopService(service) else if (allowed()) startForegroundService(service) else ask.launch(needed)
+            }
+            if (!Live.running) Days(::toggle)
+            else Column(Modifier.fillMaxSize().background(Color.Black), Arrangement.Center, Alignment.CenterHorizontally) {
                 Text("♥ ${if (Live.bpm > 0) Live.bpm else "–"}", color = Color.White, fontSize = 40.sp)
                 Text("${Live.kcal} kcal", color = Color.LightGray, fontSize = 16.sp)
                 Spacer(Modifier.height(12.dp))
                 Button(
-                    { if (Live.running) stopService(service) else if (allowed()) startForegroundService(service) else ask.launch(needed) },
+                    ::toggle,
                     Modifier.height(48.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xff17704f), contentColor = Color.White),
-                ) { Text(if (Live.running) "Stop" else "Start") }
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xff1275d2), contentColor = Color.White),
+                ) { Text("Stop") }
             }
         }
     }

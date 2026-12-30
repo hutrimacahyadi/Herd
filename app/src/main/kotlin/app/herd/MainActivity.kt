@@ -86,6 +86,7 @@ private fun Herd(library: ExerciseLibrary) {
     var logging by remember { mutableStateOf(false) }
     var planning by remember { mutableStateOf(false) }
     var extending by remember { mutableStateOf(false) }
+    var finished by remember { mutableStateOf<Record?>(null) }
     var summary by remember { mutableStateOf<String?>(null) }
     var opened by remember { mutableStateOf<Int?>(null) }
     var picking by remember { mutableStateOf<Int?>(null) }
@@ -98,6 +99,7 @@ private fun Herd(library: ExerciseLibrary) {
     var speed by remember { mutableFloatStateOf(saved.getFloat("speed", 1f)) }
     var favorites by remember { mutableStateOf(saved.getStringSet("favorites", null).orEmpty().toSet()) }
     var programs by remember { mutableStateOf(saved.programs()) }
+    LaunchedEffect(programs, exercises) { sendToWatch(context, programs, exercises) }
     fun keep(new: List<Program>) {
         programs = new
         saved.save(new)
@@ -319,6 +321,7 @@ private fun Herd(library: ExerciseLibrary) {
                 keep(saved.finish(running, programs))
                 summary = running.report() + if (records.isEmpty()) "" else "\nNew PR: " +
                     records.joinToString { id -> exercises.find { it.id == id }?.name ?: id }
+                finished = running.record()
                 Health.write(context, running.record())
                 LogWidget.refresh(context)
                 train(null)
@@ -333,7 +336,10 @@ private fun Herd(library: ExerciseLibrary) {
             keep(programs + plan)
             planning = false
         }
-        summary?.let { text -> Sheet(tr("Workout done", "Latihan selesai"), { summary = null }) { Text(text, color = Quiet) } }
+        summary?.let { text -> Sheet(tr("Workout done", "Latihan selesai"), { summary = null }) {
+            Text(text, color = Quiet)
+            finished?.let { ShareButton(it, exercises) }
+        } }
         adding?.let { exercise ->
             BackHandler { adding = null }
             Column(

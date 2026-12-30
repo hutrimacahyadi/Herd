@@ -196,6 +196,7 @@ fun HistoryScreen(saved: SharedPreferences, exercises: List<Exercise>, modifier:
             val key = "${r.start}"
             WorkoutSummary(r, history, names, open == key) { open = if (open == key) null else key }
             if (open == key) {
+                ShareButton(r, exercises)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Action(if (editing == r.start) tr("Done", "Selesai") else tr("Edit", "Ubah"), Modifier.weight(1f), Style.NEUTRAL) {
                         editing = if (editing == r.start) null else r.start

@@ -42,19 +42,19 @@ import kotlin.math.sin
 // Mist is the edge of the player's soft backdrop, so the 3D stage has no border.
 // Follows the dark mode of the phone.
 var Dark by mutableStateOf(false)
-val Mist get() = Color(if (Dark) 0xff131714 else 0xfff4f2ec)
-val Card get() = Color(if (Dark) 0xff1e2521 else 0xffffffff)
-val Ink get() = Color(if (Dark) 0xffeef3ef else 0xff1c2620)
-val Quiet get() = Color(if (Dark) 0xffa3b0a8 else 0xff56645b)
-val Primary = Color(0xff17704f)
+val Mist get() = Color(if (Dark) 0xff11151b else 0xfff2f5f9)
+val Card get() = Color(if (Dark) 0xff1b222c else 0xffffffff)
+val Ink get() = Color(if (Dark) 0xffedf2f8 else 0xff18222e)
+val Quiet get() = Color(if (Dark) 0xffa2aebd else 0xff546171)
+val Primary = Color(0xff1275d2)
 
 /** One height for every button, tab and input. */
 val Touch = 48.dp
 val Coral = Color(0xffd93a30)
-val Mint = Color(0xff0b7a5a)
+val Mint = Color(0xff1275d2)
 
-/** Green that stays readable as text on both themes. */
-val Accent get() = Color(if (Dark) 0xff8fdcb4 else 0xff125c41)
+/** Blue that stays readable as text on both themes. */
+val Accent get() = Color(if (Dark) 0xff90c8ff else 0xff0b5394)
 val Danger get() = Color(if (Dark) 0xffff8a80 else 0xffb3261e)
 
 /**

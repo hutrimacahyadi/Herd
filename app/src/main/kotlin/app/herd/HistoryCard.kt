@@ -67,7 +67,7 @@ private fun vitals(record: Record): Vitals {
     return found
 }
 
-private fun Record.volume() = items.filter { it.mode == "" }.sumOf { step ->
+internal fun Record.volume() = items.filter { it.mode == "" }.sumOf { step ->
     step.sets.filter { it.type != "W" }.sumOf {
         (it.kg.replace(',', '.').toDoubleOrNull() ?: 0.0) * (it.reps.toDoubleOrNull() ?: 0.0)
     }

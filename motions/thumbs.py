@@ -1,4 +1,4 @@
-"""Pictures for the app: data/thumbs/<id>.webp and muscle-<name>.webp. Run from the top folder."""
+"""Pictures of the exercises: data/thumbs/<id>.webp. Muscle pictures come from watch.py. Run from the top folder."""
 import json, struct
 from pathlib import Path
 import numpy as np
@@ -10,6 +10,7 @@ OUT = DATA / 'thumbs'
 SIZE = 360
 TYPES = {'depth': '<f4', 'positions': '<f4', 'weld': '<u2', 'indices': '<u2', 'faces': '<u2', 'spans': 'u1', 'bones': 'u1', 'bind': '<f4'}
 
+# The filter of the app. The same groups are in Filters.kt.
 GROUPS = {
     'Chest': ['Chest'],
     'Back': ['Lats', 'Upper Back', 'Lower Back', 'Traps', 'Neck'],
@@ -146,44 +147,12 @@ def draw(tri, color, view, name, size=SIZE // 2 + 60, mask=False):
     if mask: img[img[..., 0] == 0] = 0
     Image.fromarray(img).resize((size, size), Image.LANCZOS).save(OUT / f'{name}.webp', quality=80)
 
-def recovery(standing, painted, skin):
-    """Front and back of the body for the recovery map: the skin, and one white layer per muscle for the app to tint."""
-    for side, z in (('front', 1), ('back', -1)):
-        draw(standing, np.tile(skin, (len(standing), 1)), [0, 0, z], f'recovery-{side}', SIZE)
-        for muscle, faces in painted.items():
-            color = np.zeros((len(standing), 3))
-            color[faces] = 255
-            draw(standing, color, [0, 0, z], f'recovery-{side}-{muscle}', SIZE, mask=True)
-
 def main(only=None):
     OUT.mkdir(exist_ok=True)
     catalog = json.loads((DATA / 'catalog.json').read_text())
     for e in catalog[:only]:
         tri, color, head = scene(e['id'])
         draw(tri, color, head['camera']['from'], e['id'])
-    standing, source, stand_head = body_of('alternating-hammer-curl')
-    painted = {}
-    for muscle in sorted({m['name'] for e in catalog for m in e['muscles']}):
-        donor = next(e for e in catalog if muscle in [m['name'] for m in e['muscles']])
-        group = [m['name'] for m in donor['muscles']].index(muscle) + 1
-        # The faces are triangles of the rig, so one clip's muscle can be painted on the standing body of another.
-        blob = (DATA / 'clips' / f'{donor["id"]}-male.bin').read_bytes()
-        start = struct.unpack_from('<I', blob, 4)[0]
-        head = json.loads(blob[8:start])
-        faces = arrays(head, blob, start)['faces']
-        first = sum(head['counts'][1:group]) // 3
-        color = np.tile(rgb(stand_head['colors'][0]), (len(source), 1))
-        color[faces[first:first + head['counts'][group] // 3]] = rgb(head['colors'][group])
-        painted[muscle] = faces[first:first + head['counts'][group] // 3]
-        behind = any(w in muscle.lower() for w in ('back', 'lat', 'glute', 'hamstring', 'tricep', 'trap', 'calves', 'rear'))
-        draw(standing, color, [0, 0, -1 if behind else 1], f'muscle-{muscle}')
-    recovery(standing, painted, rgb(stand_head['colors'][0]))
-    # The filter of the app. The same groups are in MainActivity.kt.
-    for name, muscles in GROUPS.items():
-        color = np.tile(rgb(stand_head['colors'][0]), (len(source), 1))
-        for muscle in muscles:
-            color[painted[muscle]] = rgb(0xff5a4e)
-        draw(standing, color, [0, 0, -1 if name == 'Back' else 1], f'group-{name}')
     print('pictures:', len(list(OUT.glob('*.webp'))))
 
 if __name__ == '__main__':
