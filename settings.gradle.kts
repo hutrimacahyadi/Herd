@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Herd"
-include(":player", ":app")
+include(":player", ":app", ":wear")

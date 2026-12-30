@@ -267,6 +267,7 @@ fun WorkoutScreen(
                     Text(duration(workout.start, now), Modifier.weight(1f), color = Ink, style = TextStyle(fontFeatureSettings = "tnum"), fontSize = 34.sp, fontWeight = FontWeight.Black)
                     Text("$done/$total set, ${workout.volume.toLong()} kg", Modifier.padding(bottom = 6.dp), color = Quiet, fontSize = 14.sp)
                 }
+                LiveHeart(now)
                 Box(Modifier.fillMaxWidth().height(8.dp).background(Mist, CircleShape)) {
                     Box(Modifier.fillMaxWidth(done / maxOf(total, 1).toFloat()).fillMaxHeight().background(Primary, CircleShape))
                 }

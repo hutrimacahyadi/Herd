@@ -41,4 +41,5 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
+    implementation("com.google.android.gms:play-services-wearable:19.0.0")
 }
