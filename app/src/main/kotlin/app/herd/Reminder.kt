@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import java.time.LocalDate
 import java.util.Calendar
 
 /** One notification a day at the chosen time. Android may deliver it a few minutes late. */
@@ -37,10 +38,19 @@ object Reminder {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel("reminder", "Workout reminder", NotificationManager.IMPORTANCE_DEFAULT))
         val open = PendingIntent.getActivity(context, 1, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val saved = context.getSharedPreferences("herd", Context.MODE_PRIVATE)
+        val programs = saved.programs()
+        val plan = today(programs, saved.history().filter { it.items.isNotEmpty() }, LocalDate.now())
+        // Already trained, or a rest day: nothing to remind.
+        if (plan.note == "Done today" || plan.next != null) return
+        val program = plan.index?.let { programs[it] }
+        val text = if (program == null) tr("Open Herd and pick a program.", "Buka Herd dan pilih program.")
+        else tr("${program.steps.size} exercises · about ${program.minutes()} min", "${program.steps.size} latihan · sekitar ${program.minutes()} mnt")
         manager.notify(
             1,
             Notification.Builder(context, "reminder").setSmallIcon(R.drawable.ic_mark)
-                .setContentTitle(tr("Time to work out", "Waktunya latihan")).setContentText(tr("Open Herd and start your program.", "Buka Herd dan mulai programmu."))
+                .setContentTitle(if (program == null) tr("Time to work out 💪", "Waktunya latihan 💪") else tr("Today: ", "Hari ini: ") + program.name + " 💪")
+                .setContentText(text).setColor(0xff2f8fe8.toInt())
                 .setContentIntent(open).setAutoCancel(true).build(),
         )
     }
