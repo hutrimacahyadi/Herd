@@ -15,6 +15,24 @@ object Live {
     var running by mutableStateOf(false)
     var bpm by mutableIntStateOf(0)
     var kcal by mutableIntStateOf(0)
+    var max = 0
+    private var sum = 0L
+    private var count = 0
+    val average get() = if (count > 0) (sum / count).toInt() else 0
+
+    fun beat(value: Int) {
+        bpm = value
+        if (value <= 0) return
+        sum += value
+        count++
+        max = maxOf(max, value)
+    }
+
+    fun clear() {
+        max = 0
+        sum = 0
+        count = 0
+    }
 }
 
 /** Runs in the foreground so that the sensor keeps reporting with the screen off. */
@@ -23,7 +41,7 @@ class WorkoutService : Service() {
 
     private val callback = object : ExerciseUpdateCallback {
         override fun onExerciseUpdateReceived(update: ExerciseUpdate) {
-            update.latestMetrics.getData(DataType.HEART_RATE_BPM).lastOrNull()?.let { Live.bpm = it.value.toInt() }
+            update.latestMetrics.getData(DataType.HEART_RATE_BPM).lastOrNull()?.let { Live.beat(it.value.toInt()) }
             update.latestMetrics.getData(DataType.CALORIES_TOTAL)?.let { Live.kcal = it.total.toInt() }
             send()
             if (update.exerciseStateInfo.state.isEnded) stopSelf()
@@ -44,7 +62,7 @@ class WorkoutService : Service() {
             val end = items.firstOrNull { it.uri.path == "/herd/state" }
                 ?.let { DataMapItem.fromDataItem(it).dataMap.getLong("restEnd") } ?: 0L
             items.release()
-            if (end != restEnd) schedule(end)
+            if (Solo.text == null && end != restEnd) schedule(end)
         }
     }
 
@@ -69,6 +87,8 @@ class WorkoutService : Service() {
     }
 
     private fun send() {
+        // A watch workout must not count towards one that runs on the phone.
+        if (Solo.text != null) return
         val data = "${Live.bpm},${Live.kcal}".toByteArray()
         Wearable.getNodeClient(this).connectedNodes.addOnSuccessListener { nodes ->
             for (node in nodes) Wearable.getMessageClient(this).sendMessage(node.id, "/herd/live", data)
@@ -76,6 +96,10 @@ class WorkoutService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.hasExtra("restEnd") == true) {
+            schedule(intent.getLongExtra("restEnd", 0))
+            return START_NOT_STICKY
+        }
         if (Live.running) return START_NOT_STICKY
         Live.running = true
         Live.bpm = 0

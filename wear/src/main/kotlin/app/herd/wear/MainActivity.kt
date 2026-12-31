@@ -6,6 +6,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import org.json.JSONObject
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -30,6 +31,7 @@ private val needed = listOfNotNull(
 class MainActivity : ComponentActivity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        Solo.load(this)
         setContent {
             val service = Intent(this, WorkoutService::class.java)
             fun allowed() = needed.take(2).all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
@@ -40,10 +42,12 @@ class MainActivity : ComponentActivity() {
                 if (allowed()) startForegroundService(service) else ask.launch(needed)
             }
             val state = phoneState()
+            val solo = Solo.text
             val workout = state?.getLong("start") ?: 0L
             // The workout that the watch already follows, so Stop is not undone at once.
             var followed by rememberSaveable { mutableStateOf(0L) }
-            LaunchedEffect(workout) {
+            LaunchedEffect(workout, solo == null) {
+                if (solo != null) return@LaunchedEffect
                 if (workout != 0L && workout != followed) {
                     followed = workout
                     if (!Live.running) record()
@@ -52,9 +56,15 @@ class MainActivity : ComponentActivity() {
                     stopService(service)
                 }
             }
-            if (Live.running) Session(state) { stopService(service) }
-            else Days { program ->
-                if (workout == 0L && program >= 0) toPhone(this, "start:$program")
+            val restEnd = solo?.let { JSONObject(it).getLong("restEnd") } ?: 0L
+            LaunchedEffect(restEnd, Live.running) {
+                if (solo != null && Live.running) startService(Intent(service).putExtra("restEnd", restEnd))
+            }
+            if (solo != null) SoloScreen(solo) { stopService(service) }
+            else if (Live.running) Session(state) { stopService(service) }
+            else Days { program, day, sync ->
+                if (!sync && day.moves.isNotEmpty()) Solo.begin(this, day)
+                else if (workout == 0L) toPhone(this, "start:$program")
                 record()
             }
         }

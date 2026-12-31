@@ -48,8 +48,8 @@ private val Blue = Color(0xff0e3c6d)
 private val BackMuscles = setOf("Lats", "Upper Back", "Lower Back", "Traps", "Rear Delts", "Triceps", "Glutes", "Hamstrings", "Calves")
 private val LegMuscles = setOf("Quads", "Hamstrings", "Glutes", "Calves", "Tibialis", "Adductors", "Abductors", "Hip Flexors")
 
-private class Move(val name: String, val mode: String, val rest: Int, val sets: List<Pair<String, String>>)
-private class Day(val name: String, val count: Int, val minutes: Int, val muscles: List<String>, val moves: List<Move>)
+class Move(val id: String, val name: String, val mode: String, val rest: Int, val sets: List<Pair<String, String>>)
+class Day(val name: String, val count: Int, val minutes: Int, val muscles: List<String>, val moves: List<Move>)
 
 private fun <T> JSONArray.map(read: JSONArray.(Int) -> T): List<T> = List(length()) { read(it) }
 
@@ -58,7 +58,7 @@ private fun days(json: String): List<Day> = JSONArray(json).map { i ->
     val moves = o.optJSONArray("moves") ?: JSONArray()
     Day(o.getString("name"), o.getInt("count"), o.getInt("min"), o.getJSONArray("muscles").map { getString(it) }, moves.map { m ->
         val move = getJSONObject(m)
-        Move(move.getString("name"), move.getString("mode"), move.getInt("rest"),
+        Move(move.getString("id"), move.getString("name"), move.getString("mode"), move.getInt("rest"),
             move.getJSONArray("sets").map { n -> getJSONArray(n).let { it.getString(0) to it.getString(1) } })
     })
 }
@@ -95,7 +95,7 @@ private fun Back(onClick: () -> Unit) = Box(
 
 /** Programs, then one program with its muscles and exercises, then the sets of one exercise. */
 @Composable
-fun Days(onStart: (Int) -> Unit) {
+fun Days(onStart: (Int, Day, Boolean) -> Unit) {
     val context = LocalContext.current
     var list by remember { mutableStateOf(emptyList<Day>()) }
     var today by remember { mutableIntStateOf(-1) }
@@ -107,6 +107,7 @@ fun Days(onStart: (Int) -> Unit) {
                     val map = DataMapItem.fromDataItem(it).dataMap
                     list = days(map.getString("json") ?: "[]")
                     today = map.getInt("today", -1)
+                    for (key in map.keySet()) if (key.startsWith("anim:")) map.getAsset(key)?.let { a -> Loops[key.removePrefix("anim:")] = a }
                 }
                 items.release()
             }
@@ -116,6 +117,8 @@ fun Days(onStart: (Int) -> Unit) {
         load()
         onDispose { client.removeListener(listener) }
     }
+    val prefs = context.getSharedPreferences("solo", android.content.Context.MODE_PRIVATE)
+    var sync by remember { mutableStateOf(prefs.getBoolean("sync", true)) }
     var program by rememberSaveable { mutableStateOf(-1) }
     var exercise by rememberSaveable { mutableStateOf(-1) }
     val day = list.getOrNull(program)
@@ -143,10 +146,17 @@ fun Days(onStart: (Int) -> Unit) {
         item { Box(Modifier.size(150.dp)) { Body(day.muscles) } }
         item { Text(day.name, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center) }
         item { Text("${day.count} latihan · ${day.minutes} mnt", color = Color.LightGray, fontSize = 12.sp) }
+        item { Item("Mulai latihan", if (sync) "Bersama HP" else "Di jam saja", true) { onStart(program, day, sync) } }
+        item {
+            Item("Sinkron HP: ${if (sync) "aktif" else "mati"}", if (sync) "Ketuk untuk latihan di jam saja" else "Ketuk untuk sinkron dengan HP") {
+                sync = !sync
+                prefs.edit().putBoolean("sync", sync).apply()
+            }
+        }
         day.moves.forEachIndexed { i, m -> item { Item(m.name, "${m.sets.size} set") { exercise = i } } }
-        item { Item("Mulai latihan", "Rekam detak jantung", true) { onStart(program) } }
     } else Page(rememberLazyListState()) {
         item { Back { exercise = -1 } }
+        item { Loop(move.id, Modifier.size(140.dp)) }
         item { Text(move.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) }
         fun row(a: String, b: String, c: String, color: Color) = item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {

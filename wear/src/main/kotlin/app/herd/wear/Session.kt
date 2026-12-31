@@ -21,7 +21,6 @@ import com.google.android.gms.wearable.DataClient
 import com.google.android.gms.wearable.DataMap
 import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.Wearable
-import kotlinx.coroutines.delay
 
 fun toPhone(context: Context, command: String) {
     Wearable.getNodeClient(context).connectedNodes.addOnSuccessListener { nodes ->
@@ -54,13 +53,6 @@ fun phoneState(): DataMap? {
 @Composable
 fun Session(state: DataMap?, onStop: () -> Unit) {
     val context = LocalContext.current
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            now = System.currentTimeMillis()
-            delay(500)
-        }
-    }
     val blue = ButtonDefaults.buttonColors(containerColor = Color(0xff0e3c6d), contentColor = Color.White)
     val pager = rememberPagerState { 2 }
     HorizontalPager(pager, Modifier.fillMaxSize().background(Color.Black)) { page ->
@@ -73,11 +65,9 @@ fun Session(state: DataMap?, onStop: () -> Unit) {
                         color = Color.White, fontSize = 16.sp, textAlign = TextAlign.Center,
                     )
                 } else {
-                    val rest = (state.getLong("restEnd") - now + 999) / 1000
                     Text(name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
                     Text("Set ${state.getInt("set") + 1}/${state.getInt("sets")}", color = Color.LightGray, fontSize = 13.sp)
                     Text(state.getString("target").orEmpty(), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    if (rest > 0) Text("Istirahat ${rest}s", color = Color(0xff4da8ff), fontSize = 13.sp)
                     Spacer(Modifier.height(6.dp))
                     Button({ toPhone(context, "done:${state.getInt("item")}:${state.getInt("set")}") }, Modifier.height(44.dp), colors = blue) {
                         Text("Set selesai")
@@ -91,4 +81,5 @@ fun Session(state: DataMap?, onStop: () -> Unit) {
             }
         }
     }
+    Rest(state?.getLong("restEnd") ?: 0L) {}
 }
