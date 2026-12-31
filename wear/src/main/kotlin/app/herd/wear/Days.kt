@@ -58,7 +58,7 @@ private fun days(json: String): List<Day> = JSONArray(json).map { i ->
     val moves = o.optJSONArray("moves") ?: JSONArray()
     Day(o.getString("name"), o.getInt("count"), o.getInt("min"), o.getJSONArray("muscles").map { getString(it) }, moves.map { m ->
         val move = getJSONObject(m)
-        Move(move.getString("id"), move.getString("name"), move.getString("mode"), move.getInt("rest"),
+        Move(move.optString("id"), move.optString("name"), move.optString("mode"), move.optInt("rest", 60),
             move.getJSONArray("sets").map { n -> getJSONArray(n).let { it.getString(0) to it.getString(1) } })
     })
 }
@@ -105,7 +105,8 @@ fun Days(onStart: (Int, Day, Boolean) -> Unit) {
             client.dataItems.addOnSuccessListener { items ->
                 items.firstOrNull { it.uri.path == "/herd/programs" }?.let {
                     val map = DataMapItem.fromDataItem(it).dataMap
-                    list = days(map.getString("json") ?: "[]")
+                    // Data from an older phone app must never close the watch app.
+                    list = runCatching { days(map.getString("json") ?: "[]") }.getOrDefault(emptyList())
                     today = map.getInt("today", -1)
                     for (key in map.keySet()) if (key.startsWith("anim:")) map.getAsset(key)?.let { a -> Loops[key.removePrefix("anim:")] = a }
                 }
