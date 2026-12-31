@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.sp
 import app.herd.player.Exercise
 
 // Each movement lists names from the catalog that can stand in for each other.
-private val Moves = mapOf(
+internal val Moves = mapOf(
     "squat" to listOf("Barbell Squat", "Smith Machine Squat", "Machine Hack Squat", "Dumbbell Goblet Squat", "Bodyweight Squat"),
     "lunge" to listOf("Dumbbell Bulgarian Split Squat", "Dumbbell Walking Lunges", "Dumbbell Reverse Lunge", "Bodyweight Reverse Lunge", "Bulgarian Split Squat"),
     "legpress" to listOf("Machine Leg Press", "Machine Horizontal Leg Press", "Dumbbell Step-Up High", "Bodyweight Step-Up"),

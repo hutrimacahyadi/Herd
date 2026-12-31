@@ -147,6 +147,10 @@ fun ProgramsScreen(
                         Text("${step.sets.size} sets", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         Glyph(if (editing == i) Icon.UP else Icon.DOWN, Quiet, 18)
                     }
+                    OverlapHint(i, program.steps, byId) { id ->
+                        val old = program.steps[i]
+                        update(program.steps.toMutableList().also { list -> list[i] = old.copy(id = id, sets = old.sets.map { it.copy(kg = "") }) })
+                    }
                     Reveal(editing == i) { Column(Modifier.padding(12.dp), Arrangement.spacedBy(8.dp)) {
                         fun set(new: Step) = update(program.steps.toMutableList().also { it[i] = new })
                         ModeButton(step) { set(it) }
