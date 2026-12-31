@@ -57,20 +57,34 @@ jobs:
         with:
           name: wear-apk
           path: wear/build/outputs/apk/release/wear-release.apk
-      - name: Publish the APK
+      # Both APKs are released here. A failed call to GitHub is tried again.
+      - name: Publish the APKs
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          publish() {
+            local tag=$1 file=$2 title=$3 notes=$4 attempt
+            shift 4
+
+            for attempt in 1 2 3 4 5; do
+              if gh release view "$tag" >/dev/null 2>&1; then
+                # An earlier try got half way: finish that release instead of making a second one.
+                gh release upload "$tag" "$file" --clobber &&
+                  gh release edit "$tag" --draft=false "$@" && return 0
+              else
+                gh release create "$tag" "$file" --target "$GITHUB_SHA" --title "$title" --notes "$notes" "$@" && return 0
+              fi
+              echo "Publishing $tag failed (try $attempt of 5)."
+              [ "$attempt" -lt 5 ] && sleep $((attempt * 15))
+            done
+            return 1
+          }
+
           apk="Herd-$GITHUB_RUN_NUMBER.apk"
           cp app/build/outputs/apk/release/app-release.apk "$apk"
-          bash .github/release.sh "build-$GITHUB_RUN_NUMBER" "$apk" \
-            "Herd build $GITHUB_RUN_NUMBER" "Herd build $GITHUB_RUN_NUMBER"
+          publish "build-$GITHUB_RUN_NUMBER" "$apk" "Herd build $GITHUB_RUN_NUMBER" "Herd build $GITHUB_RUN_NUMBER"
 
-      - name: Publish the watch APK
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          apk="Herd-WearOS-$GITHUB_RUN_NUMBER.apk"
-          cp wear/build/outputs/apk/release/wear-release.apk "$apk"
-          bash .github/release.sh "wear-$GITHUB_RUN_NUMBER" "$apk" \
-            "Herd Wear OS build $GITHUB_RUN_NUMBER" "Untuk jam saja, jangan dipasang di HP." --latest=false
+          wear="Herd-WearOS-$GITHUB_RUN_NUMBER.apk"
+          cp wear/build/outputs/apk/release/wear-release.apk "$wear"
+          publish "wear-$GITHUB_RUN_NUMBER" "$wear" "Herd Wear OS build $GITHUB_RUN_NUMBER" \
+            "Untuk jam saja, jangan dipasang di HP." --latest=false
