@@ -108,6 +108,8 @@ fun SettingsScreen(
         }
         Section(tr("Devices and health", "Perangkat dan kesehatan"))
         HealthPanel(saved)
+        Section(tr("Data", "Data"))
+        BackupPanel(saved)
         Section(tr("Appearance", "Tampilan"))
         Panel {
             Heading(tr("Language", "Bahasa"))
