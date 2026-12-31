@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import org.json.JSONObject
+import kotlinx.coroutines.delay
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -61,11 +62,27 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(restEnd, Live.running) {
                 if (solo != null && Live.running) startService(Intent(service).putExtra("restEnd", restEnd))
             }
-            if (solo != null) SoloScreen(solo) { stopService(service) }
+            // With sync on, the phone gets a moment to start the workout. If it does not, the watch runs it alone.
+            var asked by remember { mutableStateOf<Pair<Int, Day>?>(null) }
+            val phoneStart by rememberUpdatedState(workout)
+            LaunchedEffect(asked) {
+                val (program, day) = asked ?: return@LaunchedEffect
+                toPhone(this@MainActivity, "start:$program")
+                delay(3000)
+                if (phoneStart == 0L) Solo.begin(this@MainActivity, day)
+                asked = null
+            }
+            if (asked != null) Box(Modifier.fillMaxSize().background(Color.Black), Alignment.Center) {
+                Text(t("Starting…", "Memulai…"), color = Color.White, fontSize = 16.sp)
+            }
+            else if (solo != null) SoloScreen(solo) { stopService(service) }
             else if (Live.running) Session(state) { stopService(service) }
             else Days { program, day, sync ->
                 if (!sync && day.moves.isNotEmpty()) Solo.begin(this, day)
-                else if (workout == 0L) toPhone(this, "start:$program")
+                else if (workout == 0L) {
+                    // An older phone app sends no exercises, so only the phone can start those.
+                    if (day.moves.isEmpty()) toPhone(this, "start:$program") else asked = program to day
+                }
                 record()
             }
         }

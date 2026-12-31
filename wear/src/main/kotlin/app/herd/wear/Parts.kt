@@ -8,7 +8,6 @@ import android.graphics.drawable.AnimatedImageDrawable
 import android.graphics.drawable.Drawable
 import android.widget.ImageView
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,7 +21,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -35,8 +33,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.delay
-import kotlin.math.PI
-import kotlin.math.sin
 
 /** The language of the phone: Indonesian or English. */
 var Lang by mutableStateOf(java.util.Locale.getDefault().language)
@@ -96,7 +92,7 @@ fun Round(label: String, onClick: () -> Unit) = Box(
     Modifier.size(34.dp).clip(CircleShape).background(Color(0xff1c222b)).clickable(onClick = onClick), Alignment.Center,
 ) { Text(label, color = Color.White, fontSize = 20.sp) }
 
-/** The rest, full screen: water that rises inside a ring until the rest is over. */
+/** The rest, full screen: a ring that fills until the rest is over. */
 @Composable
 fun Rest(end: Long, onSkip: () -> Unit) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -111,33 +107,29 @@ fun Rest(end: Long, onSkip: () -> Unit) {
     }
     if (end <= now || skipped == end) return
     val full = (1f - (end - now) / total.toFloat()).coerceIn(0f, 1f)
-    val wave by rememberInfiniteTransition(label = "wave")
-        .animateFloat(0f, (2 * PI).toFloat(), infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "phase")
     Box(Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) {}, Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
-            val level = size.height * (1 - full)
-            for ((shift, color) in listOf(PI.toFloat() to Color(0x800e3c6d), 0f to Color(0xff0e3c6d))) {
-                val water = Path()
-                water.moveTo(0f, size.height)
-                for (i in 0..40) {
-                    val x = size.width * i / 40
-                    water.lineTo(x, level + sin(i / 40f * 2 * PI.toFloat() + wave + shift) * 6.dp.toPx())
-                }
-                water.lineTo(size.width, size.height)
-                water.close()
-                drawPath(water, color)
-            }
-            val inset = 6.dp.toPx()
+            val inset = 8.dp.toPx()
             val box = Size(size.width - inset * 2, size.height - inset * 2)
-            drawArc(Color(0xff4da8ff), -90f, 360f * full, false, Offset(inset, inset), box, style = Stroke(7.dp.toPx(), cap = StrokeCap.Round))
+            val line = Stroke(7.dp.toPx(), cap = StrokeCap.Round)
+            drawArc(Color(0xff1c222b), 0f, 360f, false, Offset(inset, inset), box, style = line)
+            drawArc(Color(0xff4da8ff), -90f, 360f * full, false, Offset(inset, inset), box, style = line)
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(t("Rest", "Istirahat"), color = Color.White, fontSize = 13.sp)
+            Text(t("Rest", "Istirahat"), color = Color.LightGray, fontSize = 13.sp)
             Text("${(end - now + 999) / 1000}", color = Color.White, fontSize = 52.sp, fontWeight = FontWeight.Black)
-            Item(t("Skip", "Lewati"), t("Next set", "Lanjut set")) {
-                skipped = end
-                onSkip()
-            }
+        }
+        // A small pill near the bottom. The area that takes the tap is larger than the pill.
+        Box(
+            Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp).size(96.dp, 48.dp)
+                .clickable { skipped = end; onSkip() },
+            Alignment.Center,
+        ) {
+            Text(
+                t("Skip", "Lewati"),
+                Modifier.clip(CircleShape).background(Color(0xff1c222b)).padding(horizontal = 18.dp, vertical = 6.dp),
+                color = Color.White, fontSize = 13.sp,
+            )
         }
     }
 }
