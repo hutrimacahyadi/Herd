@@ -10,6 +10,7 @@ import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -98,8 +99,8 @@ fun WorkoutSummary(record: Record, history: List<Record>, names: Map<String, Str
             Stat(tr("Time", "Waktu"), if (minutes >= 60) "${minutes / 60}h ${minutes % 60}m" else "${minutes}m", Modifier.weight(1f))
             Stat("Volume", "${record.volume().toLong()} kg", Modifier.weight(1.3f))
             Stat(tr("Records", "Rekor"), "🏆 ${record.records(history)}", Modifier.weight(0.9f))
-            Stat("Avg bpm", "♥ ${vitals.bpm ?: "–"}", Modifier.weight(1f))
-            Stat(tr("Calories", "Kalori"), "${vitals.kcal ?: "–"}", Modifier.weight(0.9f))
+            Stat("Avg bpm", "♥ ${record.bpm.takeIf { it > 0 } ?: vitals.bpm ?: "–"}", Modifier.weight(1f))
+            Stat(tr("Calories", "Kalori"), "${record.kcal.takeIf { it > 0 } ?: vitals.kcal ?: "–"}", Modifier.weight(0.9f))
         }
         if (!expanded) {
             for (step in record.items.take(3)) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -109,6 +110,30 @@ fun WorkoutSummary(record: Record, history: List<Record>, names: Map<String, Str
             val more = record.items.size - 3
             if (more > 0) Box(Modifier.fillMaxWidth().height(Touch), Alignment.Center) {
                 Text(tr("See $more more exercises", "Lihat $more latihan lainnya"), color = Quiet, fontSize = 14.sp)
+            }
+        }
+    }
+}
+
+/** One finished exercise: its picture, its name, and each set as a chip. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun DoneExercise(step: Step, name: String) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+    Picture(step.id, Modifier.size(56.dp).clip(CircleShape).background(Color.White))
+    Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
+        Text(name, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (set in step.sets) {
+                val value = when (step.mode) {
+                    "time" -> (if (set.kg.isEmpty() || set.kg == "0") "" else "${set.kg} kg · ") + "${set.reps} ${tr("sec", "dtk")}"
+                    "distance" -> "${set.kg} km · ${set.reps} ${tr("sec", "dtk")}"
+                    else -> "${set.kg.ifEmpty { "0" }} kg × ${set.reps}"
+                }
+                Text(
+                    if (set.type.isEmpty()) value else "${set.type}  $value",
+                    Modifier.clip(RoundedCornerShape(10.dp)).background(Ink.copy(alpha = 0.06f)).padding(horizontal = 10.dp, vertical = 5.dp),
+                    color = Ink, fontSize = 13.sp,
+                )
             }
         }
     }

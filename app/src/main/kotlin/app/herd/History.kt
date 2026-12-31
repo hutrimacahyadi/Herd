@@ -199,36 +199,26 @@ fun HistoryScreen(saved: SharedPreferences, exercises: List<Exercise>, modifier:
             val key = "${r.start}"
             WorkoutSummary(r, history, names, open == key) { open = if (open == key) null else key }
             if (open == key) {
-                if (r.bpm > 0) Text("♥ ${r.bpm} bpm (max ${r.maxBpm}) · ${r.kcal} kcal", color = Ink, fontSize = 14.sp)
-                ShareButton(r, exercises)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (r.maxBpm > 0) Text("♥ Max ${r.maxBpm} bpm", color = Quiet, fontSize = 13.sp)
+                if (editing == r.start) r.items.forEachIndexed { i, s ->
+                    Text(names[s.id] ?: s.id, color = Primary, fontSize = 14.sp)
+                    SetTable(s.sets, { sets ->
+                        val new = r.copy(items = r.items.mapIndexed { j, old -> if (i == j) s.copy(sets = sets) else old })
+                        store(history.map { if (it.start == r.start) new else it }, new)
+                    }, mode = s.mode)
+                } else for (s in r.items) DoneExercise(s, names[s.id] ?: s.id)
+                // Actions come last, in one row.
+                ShareButton(r, exercises) {
                     Action(if (editing == r.start) tr("Done", "Selesai") else tr("Edit", "Ubah"), Modifier.weight(1f), Style.NEUTRAL) {
                         editing = if (editing == r.start) null else r.start
                     }
-                    Action(if (deleting == r.start) "Tap again" else tr("Delete", "Hapus"), Modifier.weight(1f), Style.DANGER) {
+                    Action(if (deleting == r.start) tr("Sure?", "Yakin?") else tr("Delete", "Hapus"), Modifier.weight(1f), Style.DANGER) {
                         if (deleting == r.start) {
                             deleting = null
                             store(history.filter { it.start != r.start }, r)
                         } else deleting = r.start
                     }
                 }
-            }
-            if (open == key && editing == r.start) r.items.forEachIndexed { i, s ->
-                Text(names[s.id] ?: s.id, color = Primary, fontSize = 14.sp)
-                SetTable(s.sets, { sets ->
-                    val new = r.copy(items = r.items.mapIndexed { j, old -> if (i == j) s.copy(sets = sets) else old })
-                    store(history.map { if (it.start == r.start) new else it }, new)
-                }, mode = s.mode)
-            } else if (open == key) for (s in r.items) {
-                Text(names[s.id] ?: s.id, color = Primary, fontSize = 14.sp)
-                Text(s.sets.joinToString("\n") {
-                    val value = when (s.mode) {
-                        "time" -> "${it.kg.ifEmpty { "0" }} kg · ${it.reps} sec"
-                        "distance" -> "${it.kg} km · ${it.reps} sec"
-                        else -> "${it.kg.ifEmpty { "0" }} kg × ${it.reps}"
-                    }
-                    if (it.type.isEmpty()) value else "${it.type}  $value"
-                }, color = Quiet, fontSize = 13.sp)
             }
         } else for ((key, sessions) in history.flatMap { it.items }.filter { it.best() > 0 }.groupBy { it.id to it.mode }) Panel {
             val id = "${key.first}:${key.second}"

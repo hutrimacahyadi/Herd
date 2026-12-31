@@ -1,5 +1,7 @@
 package app.herd
 
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -105,7 +107,7 @@ private fun card(context: Context, uri: Uri, record: Record, exercises: List<Exe
 }
 
 @Composable
-fun ShareButton(record: Record, exercises: List<Exercise>) {
+fun ShareButton(record: Record, exercises: List<Exercise>, extra: @Composable RowScope.() -> Unit = {}) {
     val context = LocalContext.current
     var shot by remember { mutableStateOf<Uri?>(null) }
     var result by remember(record.start) { mutableStateOf<Bitmap?>(null) }
@@ -119,14 +121,23 @@ fun ShareButton(record: Record, exercises: List<Exercise>) {
         shot?.let { if (ok) make(it) else context.contentResolver.delete(it, null, null) }
     }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let(::make) }
+    var choosing by remember { mutableStateOf(false) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Action(tr("Camera", "Kamera"), Modifier.weight(1f), Style.PRIMARY) {
-            shot = newImage(context)
-            shot?.let { runCatching { camera.launch(it) }.onFailure { failed = true } }
+        Box(Modifier.weight(1.3f)) {
+            Action(tr("📷 Photo", "📷 Foto"), Modifier.fillMaxWidth(), Style.PRIMARY) { choosing = true }
+            DropdownMenu(expanded = choosing, onDismissRequest = { choosing = false }) {
+                DropdownMenuItem(text = { Text(tr("Camera", "Kamera")) }, onClick = {
+                    choosing = false
+                    shot = newImage(context)
+                    shot?.let { runCatching { camera.launch(it) }.onFailure { failed = true } }
+                })
+                DropdownMenuItem(text = { Text(tr("Gallery", "Galeri")) }, onClick = {
+                    choosing = false
+                    gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                })
+            }
         }
-        Action(tr("Gallery", "Galeri"), Modifier.weight(1f)) {
-            gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-        }
+        extra()
     }
     if (failed) Text(tr("Could not make the picture.", "Gagal membuat gambar."), color = Danger)
     result?.let { bitmap ->

@@ -96,6 +96,12 @@ class WorkoutService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.hasExtra("skip") == true) {
+            schedule(0)
+            // Remembered, so the next news from the phone does not set the same rest again.
+            restEnd = intent.getLongExtra("skip", 0)
+            return START_NOT_STICKY
+        }
         if (intent?.hasExtra("restEnd") == true) {
             schedule(intent.getLongExtra("restEnd", 0))
             return START_NOT_STICKY

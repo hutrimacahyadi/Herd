@@ -1,6 +1,7 @@
 package app.herd.wear
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -86,5 +87,7 @@ fun Session(state: DataMap?, onStop: () -> Unit) {
         }
     }
     if (looking) state?.getString("id")?.let { Looking(it) { looking = false } }
-    Rest(state?.getLong("restEnd") ?: 0L) {}
+    val restEnd = state?.getLong("restEnd") ?: 0L
+    // A skipped rest must not buzz when its time runs out.
+    Rest(restEnd) { context.startService(Intent(context, WorkoutService::class.java).putExtra("skip", restEnd)) }
 }
