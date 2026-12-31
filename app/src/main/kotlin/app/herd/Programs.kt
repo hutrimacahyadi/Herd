@@ -146,7 +146,7 @@ fun ProgramsScreen(
                         Text("${step.sets.size} sets", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         Glyph(if (editing == i) Icon.UP else Icon.DOWN, Quiet, 18)
                     }
-                    if (editing == i) Column(Modifier.padding(12.dp), Arrangement.spacedBy(8.dp)) {
+                    Reveal(editing == i) { Column(Modifier.padding(12.dp), Arrangement.spacedBy(8.dp)) {
                         fun set(new: Step) = update(program.steps.toMutableList().also { it[i] = new })
                         ModeButton(step) { set(it) }
                         SetTable(step.sets, { set(step.copy(sets = it)) }, mode = step.mode)
@@ -162,7 +162,7 @@ fun ProgramsScreen(
                                 editing = null
                             }
                         }
-                    }
+                    } }
                 }
             }
             Action(tr("+ Add exercises", "+ Tambah latihan"), Modifier.fillMaxWidth(), if (program.steps.isEmpty()) Style.PRIMARY else Style.SECONDARY) { onPick(index) }

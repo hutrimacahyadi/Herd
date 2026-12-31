@@ -198,7 +198,7 @@ fun HistoryScreen(saved: SharedPreferences, exercises: List<Exercise>, modifier:
         else if (!progress) for (r in history.asReversed()) Panel {
             val key = "${r.start}"
             WorkoutSummary(r, history, names, open == key) { open = if (open == key) null else key }
-            if (open == key) {
+            Reveal(open == key) { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (r.maxBpm > 0) Text("♥ Max ${r.maxBpm} bpm", color = Quiet, fontSize = 13.sp)
                 if (editing == r.start) r.items.forEachIndexed { i, s ->
                     Text(names[s.id] ?: s.id, color = Primary, fontSize = 14.sp)
@@ -219,7 +219,7 @@ fun HistoryScreen(saved: SharedPreferences, exercises: List<Exercise>, modifier:
                         } else deleting = r.start
                     }
                 }
-            }
+            } }
         } else for ((key, sessions) in history.flatMap { it.items }.filter { it.best() > 0 }.groupBy { it.id to it.mode }) Panel {
             val id = "${key.first}:${key.second}"
             val top = sessions.maxBy { it.best() }

@@ -105,10 +105,12 @@ private fun Herd(library: ExerciseLibrary) {
     }
     var workout by remember { mutableStateOf(saved.workout()) }
     val logList = rememberLazyListState()
+    LaunchedEffect(Unit) { LiveUpdate.show(context, workout) }
     fun train(new: Workout?) {
         workout = new
         saved.save(new)
         RestTimer.schedule(context, new?.restEnd ?: 0)
+        LiveUpdate.show(context, new)
     }
     fun start(index: Int) {
         // A workout that is already running is shown, not replaced.

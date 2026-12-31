@@ -346,11 +346,16 @@ fun WorkoutScreen(
                 }
             }
             val left = (workout.restEnd - now + 999) / 1000
-            if (left > 0) Column(
+            // The last numbers are kept, so the tray can slide away after the rest ends.
+            var seen by remember { mutableStateOf(0L to 0L) }
+            if (left > 0) seen = workout.restEnd to left
+            Reveal(left > 0) {
+            val (end, left) = seen
+            Column(
                 Modifier.fillMaxWidth().padding(12.dp).background(Card, RoundedCornerShape(20.dp)).padding(16.dp),
                 Arrangement.spacedBy(10.dp),
             ) {
-                val full = remember(workout.restEnd) { left }
+                val full = remember(end) { left }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(tr("Rest", "Istirahat"), Modifier.weight(1f), color = Quiet, fontSize = 15.sp)
                     Text("%d:%02d".format(left / 60, left % 60), color = Ink, style = TextStyle(fontFeatureSettings = "tnum"), fontSize = 40.sp, fontWeight = FontWeight.Black)
@@ -363,6 +368,7 @@ fun WorkoutScreen(
                     Action("+15", Modifier.weight(1f), Style.NEUTRAL) { onChange(workout.copy(restEnd = workout.restEnd + 15000)) }
                     Action(tr("Skip", "Lewati"), Modifier.weight(1.4f), Style.PRIMARY) { onChange(workout.copy(restEnd = 0)) }
                 }
+            }
             }
         }
         val chosen = menu?.let { workout.items.getOrNull(it) }

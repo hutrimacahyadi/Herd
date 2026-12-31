@@ -45,6 +45,7 @@ object RestTimer {
 class RestReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         loadLang(context)
+        LiveUpdate.show(context, context.getSharedPreferences("herd", Context.MODE_PRIVATE).workout())
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel("rest", tr("Rest timer", "Timer istirahat"), NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null) })
         manager.notify(2, Notification.Builder(context, "rest").setSmallIcon(R.drawable.ic_mark).setContentTitle(tr("Rest is over", "Istirahat selesai"))
