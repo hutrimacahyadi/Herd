@@ -1,6 +1,9 @@
 package app.herd.wear
 
+import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
+import android.graphics.drawable.BitmapDrawable
+import java.nio.ByteBuffer
 import android.graphics.drawable.AnimatedImageDrawable
 import android.graphics.drawable.Drawable
 import android.widget.ImageView
@@ -25,6 +28,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -38,15 +42,30 @@ import kotlin.math.sin
 var Lang by mutableStateOf(java.util.Locale.getDefault().language)
 fun t(en: String, id: String) = if (Lang == "in" || Lang == "id") id else en
 
-private fun picture(context: android.content.Context, id: String) = ImageDecoder.createSource(context.assets, "anim/$id.webp")
+// Read as plain bytes first: decoding straight from the assets gave no picture on the watch.
+private fun bytes(context: android.content.Context, id: String) = context.assets.open("anim/$id.webp").use { it.readBytes() }
+
+/** A still picture. BitmapFactory takes the first frame of a loop. */
+private fun still(data: ByteArray) = checkNotNull(BitmapFactory.decodeByteArray(data, 0, data.size)) { "decode ${data.size} B" }
 
 /** The movement of an exercise, from the pictures inside the watch app. */
 @Composable
 fun Loop(id: String, modifier: Modifier) {
     val context = LocalContext.current
-    val ready = remember(id) { runCatching { ImageDecoder.decodeDrawable(picture(context, id)) }.getOrNull() }
+    // The loop if the watch can play it, else its first frame, else the reason.
+    val loaded = remember(id) {
+        runCatching {
+            val data = bytes(context, id)
+            runCatching { ImageDecoder.decodeDrawable(ImageDecoder.createSource(ByteBuffer.wrap(data))) }
+                .getOrElse { BitmapDrawable(context.resources, still(data)) }
+        }
+    }
     Box(modifier.clip(CircleShape).background(Color.White), Alignment.Center) {
-        if (ready == null) Text(t("No picture", "Belum ada gambar"), color = Color.Gray, fontSize = 11.sp)
+        val ready = loaded.getOrNull()
+        if (ready == null) Text(
+            "${t("No picture", "Belum ada gambar")}\n$id\n${loaded.exceptionOrNull()?.javaClass?.simpleName}: ${loaded.exceptionOrNull()?.message}",
+            Modifier.padding(14.dp), color = Color.Gray, fontSize = 9.sp, textAlign = TextAlign.Center,
+        )
         else AndroidView({ ImageView(it) }, Modifier.fillMaxSize().padding(8.dp)) {
             it.setImageDrawable(ready)
             (ready as? AnimatedImageDrawable)?.start()
@@ -58,7 +77,7 @@ fun Loop(id: String, modifier: Modifier) {
 @Composable
 fun Thumb(id: String) {
     val context = LocalContext.current
-    val image = remember(id) { runCatching { ImageDecoder.decodeBitmap(picture(context, id)).asImageBitmap() }.getOrNull() }
+    val image = remember(id) { runCatching { still(bytes(context, id)).asImageBitmap() }.getOrNull() }
     Box(Modifier.size(40.dp).clip(CircleShape).background(Color.White)) {
         if (image != null) Image(image, null, Modifier.fillMaxSize().padding(2.dp))
     }
