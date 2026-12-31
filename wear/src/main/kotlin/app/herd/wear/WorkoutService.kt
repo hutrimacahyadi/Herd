@@ -2,7 +2,9 @@ package app.herd.wear
 
 import android.app.*
 import android.content.Intent
-import android.os.IBinder
+import android.os.*
+import com.google.android.gms.wearable.DataClient
+import com.google.android.gms.wearable.DataMapItem
 import androidx.compose.runtime.*
 import androidx.health.services.client.ExerciseUpdateCallback
 import androidx.health.services.client.HealthServices
@@ -32,6 +34,40 @@ class WorkoutService : Service() {
         override fun onAvailabilityChanged(dataType: DataType<*, *>, availability: Availability) {}
     }
 
+    private val handler = Handler(Looper.getMainLooper())
+    private var restEnd = 0L
+    private val awake by lazy { getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "herd:rest") }
+    private val phone = DataClient.OnDataChangedListener { loadRest() }
+
+    private fun loadRest() {
+        Wearable.getDataClient(this).dataItems.addOnSuccessListener { items ->
+            val end = items.firstOrNull { it.uri.path == "/herd/state" }
+                ?.let { DataMapItem.fromDataItem(it).dataMap.getLong("restEnd") } ?: 0L
+            items.release()
+            if (end != restEnd) schedule(end)
+        }
+    }
+
+    /** A short buzz at 3, 2 and 1 seconds, a long one when the rest is over. */
+    private fun schedule(end: Long) {
+        restEnd = end
+        handler.removeCallbacksAndMessages(null)
+        if (awake.isHeld) awake.release()
+        val left = end - System.currentTimeMillis()
+        if (left <= 0) return
+        awake.acquire(left + 2000)
+        for (second in 1..3) if (left > second * 1000) handler.postDelayed({ buzz(longArrayOf(0, 120)) }, left - second * 1000)
+        handler.postDelayed({ buzz(longArrayOf(0, 600, 200, 600)) }, left)
+    }
+
+    private fun buzz(pattern: LongArray) {
+        val vibrator = getSystemService(Vibrator::class.java)
+        val effect = VibrationEffect.createWaveform(pattern, -1)
+        // Marked as an alarm, or the watch drops it while the app is not on screen.
+        if (Build.VERSION.SDK_INT >= 33) vibrator.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
+        else vibrator.vibrate(effect)
+    }
+
     private fun send() {
         val data = "${Live.bpm},${Live.kcal}".toByteArray()
         Wearable.getNodeClient(this).connectedNodes.addOnSuccessListener { nodes ->
@@ -50,6 +86,8 @@ class WorkoutService : Service() {
         startForeground(1, Notification.Builder(this, "workout").setSmallIcon(R.drawable.ic_mark)
             .setContentTitle("Herd").setContentIntent(open).setOngoing(true).build())
         client.setUpdateCallback(callback)
+        Wearable.getDataClient(this).addListener(phone)
+        loadRest()
         val config = ExerciseConfig.builder(ExerciseType.STRENGTH_TRAINING)
             .setDataTypes(setOf(DataType.HEART_RATE_BPM, DataType.CALORIES_TOTAL))
             .setIsAutoPauseAndResumeEnabled(false)
@@ -61,6 +99,8 @@ class WorkoutService : Service() {
 
     override fun onDestroy() {
         client.endExerciseAsync()
+        Wearable.getDataClient(this).removeListener(phone)
+        schedule(0)
         Live.running = false
     }
 

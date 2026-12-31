@@ -99,7 +99,6 @@ private fun Herd(library: ExerciseLibrary) {
     var speed by remember { mutableFloatStateOf(saved.getFloat("speed", 1f)) }
     var favorites by remember { mutableStateOf(saved.getStringSet("favorites", null).orEmpty().toSet()) }
     var programs by remember { mutableStateOf(saved.programs()) }
-    LaunchedEffect(programs, exercises) { sendToWatch(context, programs, exercises) }
     fun keep(new: List<Program>) {
         programs = new
         saved.save(new)
@@ -121,6 +120,10 @@ private fun Herd(library: ExerciseLibrary) {
         logging = true
     }
     WatchBridge(workout, exercises, saved, onStart = ::start, onChange = ::train)
+    LaunchedEffect(programs, exercises, workout == null) {
+        val trained = saved.history().filter { it.items.isNotEmpty() }
+        sendToWatch(context, programs, exercises, today(programs, trained, java.time.LocalDate.now()).index ?: -1)
+    }
     fun toggleFavorite(id: String) {
         favorites = if (id in favorites) favorites - id else favorites + id
         saved.edit().putStringSet("favorites", favorites).apply()

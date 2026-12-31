@@ -31,13 +31,13 @@ private fun List<Record>.volume() = sumOf { r ->
 }
 private fun List<Record>.sets() = sumOf { r -> r.items.sumOf { s -> s.sets.count { it.type != "W" } } }
 
-private class Today(val index: Int?, val note: String)
+internal class Today(val index: Int?, val note: String)
 
 /**
  * Programs named after a weekday ("Mon · Upper A") follow that schedule.
  * Without one, the program after the last finished one is next.
  */
-private fun today(programs: List<Program>, history: List<Record>, date: LocalDate): Today {
+internal fun today(programs: List<Program>, history: List<Record>, date: LocalDate): Today {
     val ready = programs.indices.filter { programs[it].steps.isNotEmpty() }
     if (ready.isEmpty()) return Today(null, "No program yet")
     // A workout finished today stays on the dashboard.
