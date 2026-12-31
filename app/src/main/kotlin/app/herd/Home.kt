@@ -31,7 +31,7 @@ private fun List<Record>.volume() = sumOf { r ->
 }
 private fun List<Record>.sets() = sumOf { r -> r.items.sumOf { s -> s.sets.count { it.type != "W" } } }
 
-internal class Today(val index: Int?, val note: String)
+internal class Today(val index: Int?, val note: String, val next: Int? = null)
 
 /**
  * Programs named after a weekday ("Mon · Upper A") follow that schedule.
@@ -47,7 +47,7 @@ internal fun today(programs: List<Program>, history: List<Record>, date: LocalDa
     if (scheduled.isNotEmpty()) {
         scheduled.find { programs[it].name.startsWith(date.short()) }?.let { return Today(it, "Scheduled today") }
         val next = (1L..6L).firstNotNullOf { ahead -> scheduled.find { programs[it].name.startsWith(date.plusDays(ahead).short()) } }
-        return Today(null, "Rest day. Next: ${programs[next].name}")
+        return Today(null, "Rest day. Next: ${programs[next].name}", next)
     }
     val last = history.asReversed().firstNotNullOfOrNull { r -> ready.find { programs[it].name == r.name } }
     return Today(if (last == null) ready.first() else ready[(ready.indexOf(last) + 1) % ready.size], "Next in line")
@@ -58,6 +58,12 @@ internal fun today(programs: List<Program>, history: List<Record>, date: LocalDa
 private fun Number(label: String, value: String, modifier: Modifier) = Column(modifier) {
     Text(label, color = Quiet, fontSize = 12.sp)
     Text(value, color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+}
+
+@Composable
+private fun Result(label: String, value: String, modifier: Modifier) = Column(modifier) {
+    Text(label, color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp)
+    Text(value, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
 }
 
 @Composable
@@ -73,7 +79,7 @@ private fun HeroButton(text: String, onClick: () -> Unit) = Box(
 @Composable
 fun HomeScreen(
     saved: SharedPreferences, history: List<Record>, programs: List<Program>, exercises: List<Exercise>,
-    onStart: (Int) -> Unit, onPrograms: () -> Unit, modifier: Modifier, padding: PaddingValues,
+    onStart: (Int) -> Unit, onPrograms: () -> Unit, onHistory: () -> Unit, modifier: Modifier, padding: PaddingValues,
 ) {
     val names = remember(exercises) { exercises.associate { it.id to it.name } }
     val trained = history.filter { it.items.isNotEmpty() }
@@ -85,17 +91,35 @@ fun HomeScreen(
 
     Column(modifier.verticalScroll(rememberScrollState()).padding(padding), Arrangement.spacedBy(14.dp)) {
         Block(Primary) {
+            val done = trained.filter { it.day() == date }
             Text(plan.note, color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp)
             Text(
-                program?.name ?: tr("Free day", "Hari bebas"), color = Color.White,
-                fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.Black,
+                if (done.isNotEmpty()) done.joinToString { it.name } else program?.name ?: tr("Free day", "Hari bebas"),
+                color = Color.White, fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.Black,
             )
-            if (program != null) {
+            if (done.isNotEmpty()) {
+                // Finished: the result takes the place of the start button.
+                val beats = done.map { it.bpm }.filter { it > 0 }
+                val kcal = done.sumOf { it.kcal }
+                Row(Modifier.fillMaxWidth()) {
+                    Result(tr("Time", "Waktu"), "${done.sumOf { it.end - it.start } / 60000}m", Modifier.weight(1f))
+                    Result("Volume", "${done.volume().toLong()} kg", Modifier.weight(1.4f))
+                    Result("Bpm", if (beats.isEmpty()) "–" else "${beats.average().toInt()}", Modifier.weight(1f))
+                    Result(tr("Calories", "Kalori"), if (kcal == 0) "–" else "$kcal", Modifier.weight(1f))
+                }
+                HeroButton(tr("See details", "Lihat detail"), onHistory)
+            } else if (program != null) {
                 Text(tr("${program.steps.size} moves, ${program.minutes()} min", "${program.steps.size} gerakan, ${program.minutes()} mnt"), color = Color.White, fontSize = 14.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (step in program.steps.take(5)) Picture(step.id, Modifier.size(44.dp).clip(CircleShape).background(Color.White))
                 }
                 HeroButton(tr("Let's go", "Gas, mulai")) { onStart(plan.index) }
+            } else if (plan.next != null) {
+                // A rest day still shows what comes next, and can start it early.
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (step in programs[plan.next].steps.take(5)) Picture(step.id, Modifier.size(44.dp).clip(CircleShape).background(Color.White))
+                }
+                HeroButton(tr("Train anyway", "Tetap latihan")) { onStart(plan.next) }
             } else if (programs.none { it.steps.isNotEmpty() }) HeroButton(tr("Build a program", "Bikin program"), onPrograms)
         }
 
@@ -104,10 +128,15 @@ fun HomeScreen(
             val scheduled = programs.map { it.name.take(3) }.filter { it in listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun") }.distinct().size
             var goal by remember { mutableIntStateOf(saved.getInt("weeklyTarget", if (scheduled > 0) scheduled else 3)) }
             val trainedDays = days.count { it.week() == monday }
+            var setting by remember { mutableStateOf(false) }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                Text("$trainedDays/$goal", color = Ink, fontSize = 44.sp, fontWeight = FontWeight.Black)
-                Text(tr("days this week", "hari minggu ini"), Modifier.weight(1f).padding(start = 10.dp, bottom = 10.dp), color = Quiet, fontSize = 14.sp)
+                Text("$trainedDays/$goal", Modifier.clickable(onClickLabel = tr("Change target", "Ubah target")) { setting = !setting }, color = Ink, fontSize = 44.sp, fontWeight = FontWeight.Black)
+                Text(tr("days this week ✎", "hari minggu ini ✎"), Modifier.weight(1f).padding(start = 10.dp, bottom = 10.dp), color = Quiet, fontSize = 14.sp)
                 Text(tr("${streak(days)} wk streak", "streak ${streak(days)} mgg"), Modifier.padding(bottom = 10.dp), color = Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
+            if (setting) Stepper(tr("Weekly target (days)", "Target mingguan (hari)"), goal, 1, 1) {
+                goal = it.coerceAtMost(7)
+                saved.edit().putInt("weeklyTarget", goal).apply()
             }
             var picked by remember { mutableStateOf(date) }
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
@@ -148,10 +177,6 @@ fun HomeScreen(
                         Modifier.weight(1f).fillMaxHeight((v / top).toFloat().coerceIn(0.03f, 1f))
                         .background(Primary, RoundedCornerShape(4.dp))
                     )
-                }
-                Stepper(tr("Weekly target (days)", "Target mingguan (hari)"), goal, 1, 1) {
-                    goal = it.coerceAtMost(7)
-                    saved.edit().putInt("weeklyTarget", goal).apply()
                 }
             }
         }
