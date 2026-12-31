@@ -23,32 +23,70 @@ private fun similarity(a: Exercise, b: Exercise): Float {
     return if (total == 0f) 0f else shared / total
 }
 
-/** Shown under step [at] when an earlier one already works almost the same muscles. */
+private val Exercise.target get() = muscles.maxByOrNull { it.share }?.name
+
+/** Parts the data does not record, read from the name. An estimate from body position. */
+private val Exercise.area: String
+    get() {
+        val n = name.lowercase()
+        fun has(vararg words: String) = words.any { it in n }
+        return when (target) {
+            "Chest" -> when {
+                has("low-to-high") -> "upper"
+                has("high-to-low", "decline", "dip") -> "lower"
+                has("incline") -> "upper"
+                else -> "middle"
+            }
+            "Triceps" -> when {
+                has("overhead", "french") -> "overhead"
+                has("pushdown", "push-down", "push down", "pressdown", "kickback") -> "arm by side"
+                has("skull", "lying") -> "lying"
+                has("extension") -> "extension"
+                else -> "press"
+            }
+            "Biceps" -> when {
+                has("hammer", "reverse", "neutral") -> "neutral grip"
+                has("incline", "bayesian", "drag") -> "arm behind"
+                has("preacher", "concentration", "spider") -> "arm in front"
+                else -> "standard"
+            }
+            "Core" -> when {
+                has("twist", "rotation", "woodchop", "wood chop", "russian") -> "rotation"
+                has("leg raise", "knee raise", "reverse crunch", "toes", "tuck") -> "legs up"
+                has("crunch", "sit-up", "situp", "sit up") -> "crunch"
+                has("plank", "hold", "rollout", "roll-out", "dead bug", "pallof") -> "brace"
+                else -> "other"
+            }
+            else -> ""
+        }
+    }
+
+private val Exercise.isFly: Boolean get() = name.lowercase().let { "fly" in it || "pec deck" in it }
+
+/** Same target muscle, same part of it, same kind of movement. */
+private fun doubles(a: Exercise, b: Exercise) =
+    a.target == b.target && a.area == b.area && a.isFly == b.isFly && similarity(a, b) >= 0.85f
+
+/** Shown under step [at] when an earlier one already does the same job. */
 @Composable
 fun OverlapHint(at: Int, steps: List<Step>, byId: Map<String, Exercise>, onSwap: (String) -> Unit) {
     val mine = byId[steps[at].id] ?: return
-    val twin = steps.take(at).mapNotNull { byId[it.id] }.maxByOrNull { similarity(mine, it) } ?: return
-    val score = similarity(mine, twin)
-    if (score < 0.85f) return
+    val twin = steps.take(at).mapNotNull { byId[it.id] }.firstOrNull { doubles(mine, it) } ?: return
 
-    // Only common movements, with equipment this program already uses, that share a main muscle.
+    // Never leaves the target muscle: offers another part of it, or another kind of movement.
     val others = steps.filterIndexed { i, _ -> i != at }.mapNotNull { byId[it.id] }
     val kit = others.map { it.equipment }.toSet() + mine.equipment
     val common = Moves.values.flatten().toSet()
-    val main = mine.muscles.filter { it.share >= 0.5f }.map { it.name }.toSet()
-    val best = byId.values
-        .filter { c -> c.name in common && c.equipment in kit && c.id != mine.id }
-        .filter { c -> c.muscles.any { it.share >= 0.5f && it.name in main } }
-        .map { c -> c to others.maxOf { similarity(c, it) } }
-        .filter { it.second < 0.75f }
-        .minWithOrNull(compareBy({ it.second }, { it.first.name }))?.first
+    val options = byId.values
+        .filter { c -> c.target == mine.target && c.equipment in kit && c.id != mine.id }
+        .filter { c -> others.none { it.id == c.id || doubles(c, it) } }
+        .filter { c -> c.area != mine.area || c.isFly != mine.isFly }
+        .sortedWith(compareBy({ it.name !in common }, { it.equipment != mine.equipment }, { it.name.length }, { it.name }))
+        .distinctBy { it.area to it.isFly }
+        .take(3)
 
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
-        Text(
-            if (score >= 0.95f) tr("Same muscles as ${twin.name}", "Ototnya sama dengan ${twin.name}")
-            else tr("Close to ${twin.name}. Fine if on purpose.", "Mirip ${twin.name}. Wajar kalau sengaja."),
-            color = Coral, fontSize = 13.sp,
-        )
-        if (best != null) Action(tr("Swap to ${best.name}", "Ganti ke ${best.name}"), Modifier.fillMaxWidth()) { onSwap(best.id) }
+        Text(tr("Does the same job as ${twin.name}", "Fungsinya sama dengan ${twin.name}"), color = Coral, fontSize = 13.sp)
+        for (option in options) Action(tr("Swap to ${option.name}", "Ganti ke ${option.name}"), Modifier.fillMaxWidth()) { onSwap(option.id) }
     }
 }
