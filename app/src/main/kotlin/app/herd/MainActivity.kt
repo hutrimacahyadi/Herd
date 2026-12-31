@@ -344,7 +344,10 @@ private fun Herd(library: ExerciseLibrary) {
                 Modifier.fillMaxSize().background(Mist).pointerInput(Unit) {}.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(12.dp),
                 Arrangement.spacedBy(8.dp),
             ) {
-                Text("Add ${exercise.name} to", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BackButton { adding = null }
+                    Text("Add ${exercise.name} to", Modifier.weight(1f), color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                }
                 programs.forEachIndexed { i, program ->
                     Chip(program.name, false, Modifier.fillMaxWidth(), idle = Card) {
                         keep(programs.mapIndexed { j, p -> if (i == j) p.copy(steps = p.steps + newStep(exercise.id)) else p })
@@ -357,7 +360,6 @@ private fun Herd(library: ExerciseLibrary) {
                     Toast.makeText(context, tr("Added to $it", "Ditambahkan ke $it"), Toast.LENGTH_SHORT).show()
                     adding = null
                 }
-                Action(tr("Cancel", "Batal"), Modifier.fillMaxWidth(), Style.NEUTRAL) { adding = null }
             }
         }
         picking?.let { index ->

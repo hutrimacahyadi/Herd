@@ -147,9 +147,9 @@ fun PlannerScreen(
     val names = remember(exercises) { exercises.associate { it.id to it.name } }
     BackHandler(onBack = onClose)
     Column(Modifier.fillMaxSize().background(Mist).pointerInput(Unit) {}.safeDrawingPadding().padding(12.dp), Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            BackButton(onClose)
             Text(tr("Suggest a program", "Sarankan program"), Modifier.weight(1f), color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            IconButton(Icon.CLOSE, "Close", Card, size = 48, onClick = onClose)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
             Options("Focus", Focus.keys, focus) { focus = it }

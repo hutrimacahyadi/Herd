@@ -132,12 +132,9 @@ fun ShareButton(record: Record, exercises: List<Exercise>) {
     result?.let { bitmap ->
         Dialog(onDismissRequest = { result = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Column(Modifier.fillMaxSize().background(Tone.Black).padding(16.dp), Arrangement.spacedBy(16.dp)) {
+                BackButton { result = null }
                 Image(bitmap.asImageBitmap(), null, Modifier.weight(1f).fillMaxWidth(), contentScale = ContentScale.Fit)
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(
-                        Modifier.weight(1f).height(Touch).clip(CircleShape).background(Tone.White.copy(alpha = 0.16f)).press { result = null },
-                        Alignment.Center,
-                    ) { Text(tr("Close", "Tutup"), color = Tone.White) }
+                Row {
                     Action(tr("Save & share", "Simpan & bagikan"), Modifier.weight(1f), Style.PRIMARY) {
                         val uri = newImage(context) ?: return@Action
                         context.contentResolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.JPEG, 92, it) }

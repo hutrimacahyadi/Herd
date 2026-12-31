@@ -134,6 +134,10 @@ fun IconButton(icon: Icon, label: String, fill: Color = Mist, tint: Color = Ink,
     }
 }
 
+/** The one way back: a round arrow at the top left. */
+@Composable
+fun BackButton(onClick: () -> Unit) = IconButton(Icon.BACK, tr("Back", "Kembali"), Card, onClick = onClick)
+
 @Composable
 fun Glyph(icon: Icon, tint: Color, size: Int = 20) {
         Canvas(Modifier.size(size.dp)) {

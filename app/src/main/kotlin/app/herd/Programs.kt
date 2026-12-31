@@ -134,8 +134,10 @@ fun ProgramsScreen(
             var editing by remember(index) { mutableStateOf<Int?>(null) }
             var deleting by remember(index) { mutableStateOf(false) }
             fun update(steps: List<Step>) = onChange(programs.mapIndexed { i, p -> if (i == index) p.copy(steps = steps) else p })
-            Action("‹ All programs", style = Style.NEUTRAL) { onOpened(null) }
-            Title(program.name)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                BackButton { onOpened(null) }
+                Title(program.name)
+            }
             Text(program.summary(), color = Quiet, fontSize = 13.sp)
             program.steps.forEachIndexed { i, step ->
                 val exercise = byId[step.id]
@@ -174,8 +176,6 @@ fun ProgramsScreen(
             }
         } else {
             var creating by remember { mutableStateOf(false) }
-            Action(tr("Suggest a program for me", "Sarankan program untuk saya"), Modifier.fillMaxWidth(), Style.PRIMARY, onClick = onPlan)
-            Action(tr("Start empty workout", "Mulai latihan kosong"), Modifier.fillMaxWidth()) { onStart(-1) }
             programs.forEachIndexed { i, p ->
                 Panel {
                     Row(Modifier.fillMaxWidth().press { onOpened(i) }, verticalAlignment = Alignment.CenterVertically) {
@@ -198,6 +198,7 @@ fun ProgramsScreen(
                 onChange(programs + Program(it))
                 onOpened(programs.size)
             } else Action(tr("+ New empty program", "+ Program kosong baru"), Modifier.fillMaxWidth(), Style.NEUTRAL) { creating = true }
+            Action(tr("Suggest a program for me", "Sarankan program untuk saya"), Modifier.fillMaxWidth(), Style.PRIMARY, onClick = onPlan)
         }
     }
 }
@@ -213,9 +214,9 @@ fun ExercisePicker(exercises: List<Exercise>, title: String, onClose: () -> Unit
     }
     BackHandler(onBack = onClose)
     Column(Modifier.fillMaxSize().background(Mist).pointerInput(Unit) {}.safeDrawingPadding().padding(12.dp), Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            BackButton(onClose)
             Box(Modifier.weight(1f)) { Title("Add to $title") }
-            IconButton(Icon.CLOSE, "Close", Card, size = 48, onClick = onClose)
         }
         SearchField(search, Modifier.fillMaxWidth(), Card) { search = it }
         GroupRow(group) { group = it }

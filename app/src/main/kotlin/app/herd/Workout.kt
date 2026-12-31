@@ -127,7 +127,8 @@ private fun QuickInput(step: Step, onChange: (Step) -> Unit) {
     val at = step.sets.indexOfFirst { !it.done }
     if (at < 0) return
     val row = step.sets[at]
-    fun set(new: SetRow) = onChange(step.copy(sets = step.sets.mapIndexed { i, s -> if (i == at) new else s }))
+    val fill = rememberFillDown(step.id to step.sets.size)
+    fun set(new: SetRow) = onChange(step.copy(sets = fill.apply(step.sets, at, new)))
     val far = step.mode == "distance"
     val load = if (far) 0.5 else 2.5
     val count = if (step.mode == "") 1.0 else 5.0
@@ -176,7 +177,8 @@ private fun Cell(text: String, modifier: Modifier) =
  */
 @Composable
 fun SetTable(sets: List<SetRow>, onChange: (List<SetRow>) -> Unit, previous: List<String>? = null, mode: String = "", onDone: (List<SetRow>) -> Unit = onChange) {
-    fun set(i: Int, new: SetRow) = onChange(sets.mapIndexed { j, s -> if (i == j) new else s })
+    val fill = rememberFillDown(sets.size)
+    fun set(i: Int, new: SetRow) = onChange(fill.apply(sets, i, new))
     val gap = Arrangement.spacedBy(8.dp)
     Column(verticalArrangement = gap) {
         Row(horizontalArrangement = gap) {
@@ -253,7 +255,7 @@ fun WorkoutScreen(
     Box(Modifier.fillMaxSize().background(Mist).pointerInput(Unit) {}) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Row(Modifier.padding(12.dp, 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                IconButton(Icon.DOWN, "Minimize", Card, onClick = onMinimize)
+                BackButton(onMinimize)
                 Text(workout.name, Modifier.weight(1f), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 IconButton(Icon.CLOCK, "Start rest timer", Card) { rest(saved.getInt("rest", 60)) }
                 Action(if (confirmFinish) "Nothing ticked. Finish?" else tr("Finish", "Selesai"), style = if (workout.sets > 0) Style.PRIMARY else Style.SECONDARY) {

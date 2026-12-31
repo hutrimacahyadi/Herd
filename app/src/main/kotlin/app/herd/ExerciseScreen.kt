@@ -122,7 +122,7 @@ fun ExerciseScreen(
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Row(Modifier.padding(12.dp, 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            IconButton(Icon.BACK, "Back to list", Card, onClick = onBack)
+            BackButton(onBack)
             Text(
                 exercise.name, color = Ink, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold,
                 maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),

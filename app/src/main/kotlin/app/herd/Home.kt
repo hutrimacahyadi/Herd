@@ -97,36 +97,6 @@ fun HomeScreen(
                 }
                 HeroButton(tr("Let's go", "Gas, mulai")) { onStart(plan.index) }
             } else if (programs.none { it.steps.isNotEmpty() }) HeroButton(tr("Build a program", "Bikin program"), onPrograms)
-            Text(
-                tr("Or freestyle an empty workout", "Atau latihan bebas aja"),
-                Modifier.fillMaxWidth().clickable { onStart(-1) }.padding(vertical = 14.dp),
-                color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-            )
-        }
-
-        if (program != null) Block {
-                val planned = program.steps.sumOf { s -> s.sets.count { it.type != "W" } }
-                val done = trained.filter { it.day() == date }.sets()
-                FoldRow(tr("Today's target", "Target hari ini"), tr("$done of $planned sets done", "$done dari $planned set selesai")) {
-                    Bar(done / maxOf(planned, 1).toFloat())
-                    for (step in program.steps) {
-                        val working = step.sets.filter { it.type != "W" }.ifEmpty { step.sets }
-                        val kg = saved.suggestion(plan.index, step.id) ?: working.maxOf { it.kg.kg() }
-                        val reps = working.first().reps.ifEmpty { "0" }
-                        val load = if (kg > 0) ", ${kg.toString().removeSuffix(".0")} kg" else ""
-                        Row(Modifier.fillMaxWidth()) {
-                            Text(names[step.id] ?: step.id, Modifier.weight(1f).padding(end = 8.dp), color = Ink, fontSize = 14.sp)
-                            Text(
-                                when (step.mode) {
-                                    "time" -> "${working.size} × $reps sec"
-                                    "distance" -> "${working.size} × ${working.first().kg.ifEmpty { "0" }} km"
-                                    else -> "${working.size} × $reps$load"
-                                },
-                                color = Quiet, fontSize = 14.sp,
-                            )
-                        }
-                    }
-                }
         }
 
         Block {
