@@ -124,7 +124,6 @@ fun UpdateItem() {
             }
         }
     }
-}
 
     // Small and plain, so it does not look like one of the programs.
     Column(Modifier.clickable { check() }.padding(horizontal = 16.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
