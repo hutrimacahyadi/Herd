@@ -13,8 +13,13 @@ android {
         targetSdk = 36
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
         versionName = "1.$versionCode"
+        // The repository whose releases hold the newer watch APKs.
+        buildConfigField("String", "UPDATE_REPO", "\"${System.getenv("UPDATE_REPO") ?: ""}\"")
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     val keystore = System.getenv("KEYSTORE_FILE")
     signingConfigs {
         if (keystore != null) create("herd") {

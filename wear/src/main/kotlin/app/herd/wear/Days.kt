@@ -79,7 +79,7 @@ private fun Page(state: LazyListState, content: LazyListScope.() -> Unit) {
 }
 
 @Composable
-private fun Item(title: String, detail: String, highlight: Boolean = false, onClick: () -> Unit) = Column(
+internal fun Item(title: String, detail: String, highlight: Boolean = false, onClick: () -> Unit) = Column(
     Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(if (highlight) Color(0xff0e3c6d) else Color(0xff1c222b))
         .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
 ) {
@@ -137,6 +137,7 @@ fun Days(onStart: (Int) -> Unit) {
                 exercise = -1
             }
         }
+        item { UpdateItem() }
     } else if (move == null) Page(moves) {
         item { Back { program = -1 } }
         item { Box(Modifier.size(150.dp)) { Body(day.muscles) } }
