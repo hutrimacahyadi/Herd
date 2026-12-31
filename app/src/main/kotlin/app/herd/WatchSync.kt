@@ -22,6 +22,6 @@ fun sendToWatch(context: Context, programs: List<Program>, exercises: List<Exerc
     })
     request.dataMap.putString("json", all.toString())
     request.dataMap.putInt("today", today)
-    request.dataMap.putString("lang", java.util.Locale.getDefault().language)
+    request.dataMap.putString("lang", Lang)
     Wearable.getDataClient(context).putDataItem(request.asPutDataRequest().setUrgent())
 }

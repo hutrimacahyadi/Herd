@@ -1,6 +1,7 @@
 package app.herd.wear
 
 import android.content.Context
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
@@ -55,6 +56,7 @@ fun Session(state: DataMap?, onStop: () -> Unit) {
     val context = LocalContext.current
     val blue = ButtonDefaults.buttonColors(containerColor = Color(0xff0e3c6d), contentColor = Color.White)
     val pager = rememberPagerState { 2 }
+    var looking by remember { mutableStateOf(false) }
     HorizontalPager(pager, Modifier.fillMaxSize().background(Color.Black)) { page ->
         Column(Modifier.fillMaxSize().padding(horizontal = 20.dp), Arrangement.Center, Alignment.CenterHorizontally) {
             if (page == 0) {
@@ -68,6 +70,8 @@ fun Session(state: DataMap?, onStop: () -> Unit) {
                     Text(name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
                     Text("Set ${state.getInt("set") + 1}/${state.getInt("sets")}", color = Color.LightGray, fontSize = 13.sp)
                     Text(state.getString("target").orEmpty(), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    val id = state.getString("id")
+                    if (id != null) Text(t("Show movement", "Lihat gerakan"), Modifier.clickable { looking = true }.padding(6.dp), color = Color(0xff4da8ff), fontSize = 12.sp)
                     Spacer(Modifier.height(6.dp))
                     Button({ toPhone(context, "done:${state.getInt("item")}:${state.getInt("set")}") }, Modifier.height(44.dp), colors = blue) {
                         Text(t("Set done", "Set selesai"))
@@ -81,5 +85,6 @@ fun Session(state: DataMap?, onStop: () -> Unit) {
             }
         }
     }
+    if (looking) state?.getString("id")?.let { Looking(it) { looking = false } }
     Rest(state?.getLong("restEnd") ?: 0L) {}
 }

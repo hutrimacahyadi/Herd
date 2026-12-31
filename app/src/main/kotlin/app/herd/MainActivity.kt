@@ -121,7 +121,7 @@ private fun Herd(library: ExerciseLibrary) {
     }
     WatchImport(saved)
     WatchBridge(workout, exercises, saved, onStart = ::start, onChange = ::train)
-    LaunchedEffect(programs, exercises, workout == null) {
+    LaunchedEffect(programs, exercises, workout == null, Lang) {
         val trained = saved.history().filter { it.items.isNotEmpty() }
         sendToWatch(context, programs, exercises, today(programs, trained, java.time.LocalDate.now()).index ?: -1)
     }

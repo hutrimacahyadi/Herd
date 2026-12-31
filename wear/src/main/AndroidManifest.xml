@@ -11,6 +11,8 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <application android:label="Herd" android:icon="@mipmap/ic_launcher" android:enableOnBackInvokedCallback="true" android:theme="@android:style/Theme.DeviceDefault">
         <uses-library android:name="com.google.android.wearable" android:required="false" />
         <meta-data android:name="com.google.android.wearable.standalone" android:value="false" />
@@ -21,5 +23,7 @@
             </intent-filter>
         </activity>
         <service android:name=".WorkoutService" android:exported="false" android:foregroundServiceType="health" />
+        <service android:name=".UpdateService" android:exported="false" android:foregroundServiceType="dataSync" />
+        <receiver android:name=".InstallReceiver" android:exported="false" />
     </application>
 </manifest>

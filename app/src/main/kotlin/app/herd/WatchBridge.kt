@@ -93,6 +93,7 @@ fun WatchBridge(
                 val row = step.sets[j]
                 map.putInt("set", j)
                 map.putInt("sets", step.sets.size)
+                map.putString("id", step.id)
                 map.putString("name", exercises.find { it.id == step.id }?.name ?: step.id)
                 map.putString("target", when (step.mode) {
                     "" -> "${row.kg.ifEmpty { "0" }} kg × ${row.reps}"
