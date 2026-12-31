@@ -193,6 +193,7 @@ fun HistoryScreen(saved: SharedPreferences, exercises: List<Exercise>, modifier:
             show(n == 2, n == 3, n == 1)
         }
         if (history.isEmpty()) Text(tr("Finish a workout and it shows up here.", "Selesaikan latihan dan hasilnya muncul di sini."), color = Quiet)
+        if (progress && history.isNotEmpty()) Analytics(saved, history)
         if (calendar) CalendarView(history.filter { it.items.isNotEmpty() })
         else if (muscles) Muscles(history, exercises)
         else if (!progress) for (r in history.asReversed()) Panel {

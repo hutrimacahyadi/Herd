@@ -80,6 +80,7 @@ fun SettingsScreen(
             Action(Updater.label, Modifier.fillMaxWidth(), if (Updater.available) Style.PRIMARY else Style.SECONDARY, !Updater.working) { Updater.tap(context) }
         }
         Panel {
+            WatchRow()
             Heading(tr("Notifications", "Notifikasi"))
             SwitchRow(tr("Daily workout reminder", "Pengingat latihan harian"), if (remind) tr("On, every day", "Aktif, setiap hari") else tr("Off", "Mati"), remind) { on ->
                 val needs = on && Build.VERSION.SDK_INT >= 33 &&
