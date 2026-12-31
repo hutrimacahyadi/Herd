@@ -1,5 +1,6 @@
 package app.herd
 
+import androidx.compose.foundation.border
 import android.content.SharedPreferences
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -72,7 +73,7 @@ private fun Program.summary() =
 
 @Composable
 fun Panel(content: @Composable ColumnScope.() -> Unit) = Column(
-    Modifier.fillMaxWidth().background(Card, RoundedCornerShape(20.dp)).padding(20.dp),
+    Modifier.fillMaxWidth().background(Card, RoundedCornerShape(24.dp)).border(1.dp, Ink.copy(alpha = 0.08f), RoundedCornerShape(24.dp)).padding(20.dp),
     Arrangement.spacedBy(12.dp), content = content,
 )
 

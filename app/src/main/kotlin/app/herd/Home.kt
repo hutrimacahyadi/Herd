@@ -71,6 +71,72 @@ private fun Bar(part: Float) = Box(Modifier.fillMaxWidth().height(10.dp).backgro
     Box(Modifier.fillMaxWidth(part.coerceIn(0f, 1f)).fillMaxHeight().background(Primary, CircleShape))
 }
 
+/** A card for one measure: a big number on the left, a small chart on the right. */
+@Composable
+private fun MetricCard(title: String, value: String, unit: String, note: String, onClick: () -> Unit, chart: @Composable () -> Unit) =
+    Column(Modifier.press(onClick)) {
+        Block {
+            Row {
+                Text(title, Modifier.weight(1f), color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text("›", color = Quiet, fontSize = 18.sp)
+            }
+            Row(verticalAlignment = Alignment.Bottom) {
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(value, color = Ink, fontSize = 30.sp, fontWeight = FontWeight.Black)
+                        Text(" $unit", Modifier.padding(bottom = 5.dp), color = Quiet, fontSize = 13.sp)
+                    }
+                    Text(note, color = Quiet, fontSize = 12.sp)
+                }
+                chart()
+            }
+        }
+    }
+
+/** Thin rounded bars on a faint track, with a letter under each. */
+@Composable
+private fun Bars(values: List<Double>, labels: List<String>, color: Color) {
+    val top = maxOf(values.max(), 1.0)
+    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        values.forEachIndexed { i, v ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(Modifier.width(8.dp).height(48.dp).background(color.copy(alpha = 0.14f), CircleShape), Alignment.BottomCenter) {
+                    if (v > 0) Box(Modifier.fillMaxWidth().fillMaxHeight((v / top).toFloat().coerceIn(0.18f, 1f)).background(color, CircleShape))
+                }
+                Text(labels[i], color = Quiet, fontSize = 9.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Metrics(trained: List<Record>, date: LocalDate, onHistory: () -> Unit) {
+    val monday = date.week()
+    val days = (0L..6L).map { monday.plusDays(it) }
+    val letters = days.map { it.short().take(1) }
+    fun on(day: LocalDate) = trained.filter { it.day() == day }
+    val thisWeek = trained.filter { it.day().week() == monday }
+    val before = trained.filter { it.day().week() == monday.minusWeeks(1) }
+
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(tr("Fitness metrics", "Metrik latihan"), Modifier.weight(1f), color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Black)
+        Text(tr("See all", "Lihat semua"), Modifier.clickable(onClick = onHistory).padding(8.dp), color = Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+    }
+    val weeks = (5L downTo 0L).map { ago -> trained.filter { it.day().week() == monday.minusWeeks(ago) }.volume() }
+    MetricCard("Volume", "${thisWeek.volume().toLong()}", "kg", tr("Last week ${before.volume().toLong()} kg", "Minggu lalu ${before.volume().toLong()} kg"), onHistory) {
+        Bars(weeks, (5 downTo 0).map { if (it == 0) "•" else "-$it" }, Color(0xff2f8fe8))
+    }
+    val minutes = days.map { day -> on(day).sumOf { it.end - it.start } / 60000.0 }
+    MetricCard(tr("Workout time", "Waktu latihan"), "${minutes.sum().toInt()}", tr("min", "mnt"), tr("${thisWeek.sets()} sets this week", "${thisWeek.sets()} set minggu ini"), onHistory) {
+        Bars(minutes, letters, Color(0xfff2762e))
+    }
+    val beats = days.map { day -> on(day).map { it.bpm }.filter { it > 0 }.let { if (it.isEmpty()) 0.0 else it.average() } }
+    val known = beats.filter { it > 0 }
+    MetricCard(tr("Heart rate", "Detak jantung"), if (known.isEmpty()) "–" else "${known.average().toInt()}", "bpm", tr("Average while training", "Rata-rata saat latihan"), onHistory) {
+        Bars(beats, letters, Color(0xffd63c5e))
+    }
+}
+
 @Composable
 private fun HeroButton(text: String, onClick: () -> Unit) = Box(
     Modifier.press(onClick).fillMaxWidth().height(Touch).background(Color.White, CircleShape), Alignment.Center,
@@ -144,7 +210,7 @@ fun HomeScreen(
                     val day = monday.plusDays(i)
                     val done = day in days
                     Column(
-                        Modifier.weight(1f).press { picked = day }.background(if (done) Primary else Mist, CircleShape)
+                        Modifier.weight(1f).press { picked = day }.background(if (done) Primary else Color.Transparent, CircleShape)
                             .border(2.dp, if (day == picked) Accent else Color.Transparent, CircleShape).padding(vertical = 12.dp),
                         Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally,
                     ) {
@@ -161,25 +227,9 @@ fun HomeScreen(
                 else tr("No workout this day", "Nggak latihan hari itu"),
                 color = Ink, fontSize = 14.sp,
             )
-            FoldRow(tr("Progress", "Perkembangan"), tr("${thisWeek.sets()} sets, ${thisWeek.volume().toLong()} kg", "${thisWeek.sets()} set, ${thisWeek.volume().toLong()} kg")) {
-                val before = trained.filter { it.day().week() == monday.minusWeeks(1) }
-                Row(Modifier.fillMaxWidth()) {
-                    Number(tr("Workouts", "Latihan selesai"), "${thisWeek.size}", Modifier.weight(1f))
-                    Number(tr("Sets", "Set"), "${thisWeek.sets()}", Modifier.weight(1f))
-                    Number(tr("Volume", "Volume"), "${thisWeek.volume().toLong()} kg", Modifier.weight(1.4f))
-                }
-                Text(tr("Last week: ${before.size} workouts, ${before.sets()} sets, ${before.volume().toLong()} kg", "Minggu lalu: ${before.size} latihan, ${before.sets()} set, ${before.volume().toLong()} kg"), color = Quiet, fontSize = 12.sp)
-                val weeks = (5L downTo 0L).map { ago -> trained.filter { it.day().week() == monday.minusWeeks(ago) }.volume() }
-                val top = maxOf(weeks.max(), 1.0)
-                Text(tr("Volume, last 6 weeks", "Volume, 6 minggu terakhir"), color = Quiet, fontSize = 12.sp)
-                Row(Modifier.fillMaxWidth().height(72.dp), Arrangement.spacedBy(6.dp), Alignment.Bottom) {
-                    for (v in weeks) Box(
-                        Modifier.weight(1f).fillMaxHeight((v / top).toFloat().coerceIn(0.03f, 1f))
-                        .background(Primary, RoundedCornerShape(4.dp))
-                    )
-                }
-            }
         }
+
+        Metrics(trained, date, onHistory)
 
         BadgePanel(trained)
 

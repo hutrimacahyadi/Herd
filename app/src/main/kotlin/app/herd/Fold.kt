@@ -1,5 +1,6 @@
 package app.herd
 
+import androidx.compose.foundation.border
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.Color
@@ -50,7 +51,7 @@ fun Fold(title: String, summary: String, content: @Composable ColumnScope.() -> 
 /** A dashboard card: roomier than [Panel], so nothing sits against a text box. */
 @Composable
 fun Block(fill: Color = Card, content: @Composable ColumnScope.() -> Unit) = Column(
-    Modifier.fillMaxWidth().background(fill, RoundedCornerShape(20.dp)).padding(20.dp),
+    Modifier.fillMaxWidth().background(fill, RoundedCornerShape(24.dp)).border(1.dp, Ink.copy(alpha = 0.08f), RoundedCornerShape(24.dp)).padding(20.dp),
     Arrangement.spacedBy(14.dp), content = content,
 )
 
