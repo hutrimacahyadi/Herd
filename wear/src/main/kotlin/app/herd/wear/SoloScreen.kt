@@ -44,13 +44,13 @@ fun SoloScreen(text: String, onEnd: () -> Unit) {
             if (page == 1) {
                 Text("♥ ${if (Live.bpm > 0) Live.bpm else "–"}", color = Color.White, fontSize = 40.sp)
                 Text("${Live.kcal} kcal", color = Color.LightGray, fontSize = 16.sp)
-                Item("Selesai latihan", "Simpan hasil", true) {
+                Item(t("Finish workout", "Selesai latihan"), t("Save results", "Simpan hasil"), true) {
                     Solo.finish(context)
                     onEnd()
                 }
             } else {
                 Text(item.getString("name"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
-                if (set == null) Text("Semua set selesai", color = Color.LightGray, fontSize = 13.sp)
+                if (set == null) Text(t("All sets done", "Semua set selesai"), color = Color.LightGray, fontSize = 13.sp)
                 else {
                     val row = sets.getJSONObject(set)
                     val mode = item.getString("mode")
@@ -58,19 +58,19 @@ fun SoloScreen(text: String, onEnd: () -> Unit) {
                     if (mode != "time") Adjust("${row.getString("kg").ifEmpty { "0" }} ${if (mode == "distance") "km" else "kg"}") { sign ->
                         edit { it.put("kg", it.getString("kg").step(sign * if (mode == "distance") 0.5 else 2.5)) }
                     }
-                    Adjust("${row.getString("reps")} ${if (mode == "") "reps" else "dtk"}") { sign ->
+                    Adjust("${row.getString("reps")} ${if (mode == "") "reps" else t("sec", "dtk")}") { sign ->
                         edit { it.put("reps", it.getString("reps").step(sign * if (mode == "") 1.0 else 5.0)) }
                     }
-                    Item("Set selesai", "Mulai istirahat", true) {
+                    Item(t("Set done", "Set selesai"), t("Start rest", "Mulai istirahat"), true) {
                         Solo.change(context) { w ->
                             w.getJSONArray("items").getJSONObject(at).getJSONArray("sets").getJSONObject(set).put("done", true)
                             w.put("restEnd", System.currentTimeMillis() + item.getInt("rest") * 1000L)
                         }
                     }
                 }
-                Item("Lihat gerakan", "Animasi") { looking = true }
-                if (at < items.length() - 1) Item("Berikutnya", items.getJSONObject(at + 1).getString("name")) { at++ }
-                if (at > 0) Item("Sebelumnya", items.getJSONObject(at - 1).getString("name")) { at-- }
+                Item(t("Show movement", "Lihat gerakan"), t("Animation", "Animasi")) { looking = true }
+                if (at < items.length() - 1) Item(t("Next", "Berikutnya"), items.getJSONObject(at + 1).getString("name")) { at++ }
+                if (at > 0) Item(t("Previous", "Sebelumnya"), items.getJSONObject(at - 1).getString("name")) { at-- }
             }
         }
     }

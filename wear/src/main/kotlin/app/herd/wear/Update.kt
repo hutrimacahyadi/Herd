@@ -7,6 +7,15 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.runtime.*
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -58,7 +67,7 @@ fun UpdateItem() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val installed = remember { context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode }
-    var status by remember { mutableStateOf("Versi $installed") }
+    var status by remember { mutableStateOf("${t("Version", "Versi")} $installed") }
     var busy by remember { mutableStateOf(false) }
 
     DisposableEffect(Unit) {
@@ -68,11 +77,11 @@ fun UpdateItem() {
                     PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                         @Suppress("DEPRECATION")
                         val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
-                        status = "Konfirmasi pemasangan"
+                        status = t("Confirm installation", "Konfirmasi pemasangan")
                         context.startActivity(confirm)
                     }
-                    PackageInstaller.STATUS_SUCCESS -> status = "Terpasang"
-                    else -> status = "Gagal: ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}"
+                    PackageInstaller.STATUS_SUCCESS -> status = t("Installed", "Terpasang")
+                    else -> status = "${t("Failed", "Gagal")}: ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}"
                 }
                 busy = false
             }
@@ -83,36 +92,43 @@ fun UpdateItem() {
         onDispose { context.unregisterReceiver(receiver) }
     }
 
-    Item("Cek update", status) {
-        if (busy) return@Item
+    fun check() {
+        if (busy) return
         if (!context.packageManager.canRequestPackageInstalls()) {
-            status = "Izinkan pemasangan dulu"
+            status = t("Allow installs first", "Izinkan pemasangan dulu")
             val settings = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
-            runCatching { context.startActivity(settings) }.onFailure { status = "Beri izin lewat ADB (appops)" }
-            return@Item
+            runCatching { context.startActivity(settings) }.onFailure { status = t("Grant access with ADB (appops)", "Beri izin lewat ADB (appops)") }
+            return
         }
         busy = true
-        status = "Mengecek…"
+        status = t("Checking…", "Mengecek…")
         scope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
                     val newest = latest()
                     if (newest == null || newest.first <= installed) false
                     else {
-                        withContext(Dispatchers.Main) { status = "Mengunduh build ${newest.first}…" }
+                        withContext(Dispatchers.Main) { status = "${t("Downloading", "Mengunduh")} build ${newest.first}…" }
                         install(context, newest.second)
                         true
                     }
                 }
             }.onSuccess { found ->
                 if (!found) {
-                    status = "Sudah versi terbaru ($installed)"
+                    status = "${t("Up to date", "Sudah terbaru")} ($installed)"
                     busy = false
                 }
             }.onFailure {
-                status = "Gagal: ${it.message}"
+                status = "${t("Failed", "Gagal")}: ${it.message}"
                 busy = false
             }
         }
+    }
+}
+
+    // Small and plain, so it does not look like one of the programs.
+    Column(Modifier.clickable { check() }.padding(horizontal = 16.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(t("Check for updates", "Cek update"), color = Color(0xff4da8ff), fontSize = 12.sp)
+        Text(status, color = Color.Gray, fontSize = 10.sp, textAlign = TextAlign.Center)
     }
 }

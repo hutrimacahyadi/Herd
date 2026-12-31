@@ -2,7 +2,6 @@ package app.herd
 
 import android.content.Context
 import app.herd.player.Exercise
-import com.google.android.gms.wearable.Asset
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import org.json.JSONArray
@@ -13,10 +12,6 @@ fun sendToWatch(context: Context, programs: List<Program>, exercises: List<Exerc
     if (exercises.isEmpty()) return
     val byId = exercises.associateBy { it.id }
     val request = PutDataMapRequest.create("/herd/programs")
-    for (id in programs.flatMap { p -> p.steps.map { it.id } }.distinct()) {
-        runCatching { context.assets.open("anim/$id.webp").use { it.readBytes() } }
-            .onSuccess { request.dataMap.putAsset("anim:$id", Asset.createFromBytes(it)) }
-    }
     val all = JSONArray(programs.map { p ->
         val muscles = p.steps.flatMap { byId[it.id]?.muscles.orEmpty() }.filter { it.share >= 0.5f }.map { it.name }.distinct()
         JSONObject().put("name", p.name).put("count", p.steps.size).put("min", p.minutes()).put("muscles", JSONArray(muscles))
@@ -27,5 +22,6 @@ fun sendToWatch(context: Context, programs: List<Program>, exercises: List<Exerc
     })
     request.dataMap.putString("json", all.toString())
     request.dataMap.putInt("today", today)
+    request.dataMap.putString("lang", java.util.Locale.getDefault().language)
     Wearable.getDataClient(context).putDataItem(request.asPutDataRequest().setUrgent())
 }

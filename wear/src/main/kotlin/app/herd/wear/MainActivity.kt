@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         Solo.load(this)
+        getSharedPreferences("solo", MODE_PRIVATE).getString("lang", null)?.let { Lang = it }
         setContent {
             val service = Intent(this, WorkoutService::class.java)
             fun allowed() = needed.take(2).all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }

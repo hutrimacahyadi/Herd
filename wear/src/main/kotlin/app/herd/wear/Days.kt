@@ -10,8 +10,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.activity.compose.BackHandler
-import android.graphics.BitmapFactory
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -21,20 +19,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import android.text.format.DateFormat
+import java.util.Date
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.android.gms.wearable.DataClient
@@ -43,10 +37,6 @@ import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.Wearable
 import kotlinx.coroutines.launch
 import org.json.JSONArray
-
-private val Blue = Color(0xff0e3c6d)
-private val BackMuscles = setOf("Lats", "Upper Back", "Lower Back", "Traps", "Rear Delts", "Triceps", "Glutes", "Hamstrings", "Calves")
-private val LegMuscles = setOf("Quads", "Hamstrings", "Glutes", "Calves", "Tibialis", "Adductors", "Abductors", "Hip Flexors")
 
 class Move(val id: String, val name: String, val mode: String, val rest: Int, val sets: List<Pair<String, String>>)
 class Day(val name: String, val count: Int, val minutes: Int, val muscles: List<String>, val moves: List<Move>)
@@ -89,7 +79,7 @@ internal fun Item(title: String, detail: String, highlight: Boolean = false, onC
 
 @Composable
 private fun Back(onClick: () -> Unit) = Box(
-    Modifier.size(36.dp).clip(CircleShape).background(Color(0xff1c222b)).clickable(onClickLabel = "Kembali", onClick = onClick),
+    Modifier.size(36.dp).clip(CircleShape).background(Color(0xff1c222b)).clickable(onClickLabel = t("Back", "Kembali"), onClick = onClick),
     Alignment.Center,
 ) { Text("‹", color = Color.White, fontSize = 22.sp) }
 
@@ -108,7 +98,10 @@ fun Days(onStart: (Int, Day, Boolean) -> Unit) {
                     // Data from an older phone app must never close the watch app.
                     list = runCatching { days(map.getString("json") ?: "[]") }.getOrDefault(emptyList())
                     today = map.getInt("today", -1)
-                    for (key in map.keySet()) if (key.startsWith("anim:")) map.getAsset(key)?.let { a -> Loops[key.removePrefix("anim:")] = a }
+                    map.getString("lang")?.let {
+                        Lang = it
+                        context.getSharedPreferences("solo", android.content.Context.MODE_PRIVATE).edit().putString("lang", it).apply()
+                    }
                 }
                 items.release()
             }
@@ -129,32 +122,49 @@ fun Days(onStart: (Int, Day, Boolean) -> Unit) {
     val moves = rememberLazyListState()
     if (day == null) Page(programs) {
         item { Text("Program", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+        item {
+            SyncRow(sync) {
+                sync = it
+                prefs.edit().putBoolean("sync", it).apply()
+            }
+        }
         if (list.isEmpty()) item {
-            Text("Buka Herd di HP untuk sinkron", color = Color.LightGray, fontSize = 13.sp, textAlign = TextAlign.Center)
+            Text(t("Open Herd on your phone to sync", "Buka Herd di HP untuk sinkron"), color = Color.LightGray, fontSize = 13.sp, textAlign = TextAlign.Center)
         }
         // Today's program comes first.
         val order = list.indices.sortedBy { if (it == today) -1 else it }
         for (i in order) item {
             val d = list[i]
-            Item(d.name, if (i == today) "Hari ini · ${d.count} latihan" else "${d.count} latihan · ${d.minutes} mnt", i == today) {
+            val count = "${d.count} ${t("exercises", "latihan")}"
+            Item(d.name, if (i == today) "${t("Today", "Hari ini")} · $count" else "$count · ${d.minutes} ${t("min", "mnt")}", i == today) {
                 program = i
                 exercise = -1
             }
         }
+        item { Spacer(Modifier.height(18.dp)) }
         item { UpdateItem() }
     } else if (move == null) Page(moves) {
-        item { Back { program = -1 } }
-        item { Box(Modifier.size(150.dp)) { Body(day.muscles) } }
-        item { Text(day.name, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center) }
-        item { Text("${day.count} latihan · ${day.minutes} mnt", color = Color.LightGray, fontSize = 12.sp) }
-        item { Item("Mulai latihan", if (sync) "Bersama HP" else "Di jam saja", true) { onStart(program, day, sync) } }
+        item { Text(DateFormat.getTimeFormat(context).format(Date()), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+        item { Text(day.name, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) }
+        item { Text("${day.count} ${t("Exercises", "Latihan")}", color = Color.Gray, fontSize = 14.sp) }
         item {
-            Item("Sinkron HP: ${if (sync) "aktif" else "mati"}", if (sync) "Ketuk untuk latihan di jam saja" else "Ketuk untuk sinkron dengan HP") {
-                sync = !sync
-                prefs.edit().putBoolean("sync", sync).apply()
+            Box(
+                Modifier.fillMaxWidth().height(54.dp).clip(CircleShape).background(Color(0xff008cff)).clickable { onStart(program, day, sync) },
+                Alignment.Center,
+            ) { Text(t("Start Workout", "Mulai Latihan"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+        }
+        day.moves.forEachIndexed { i, m ->
+            item {
+                Row(Modifier.fillMaxWidth().clickable { exercise = i }.padding(vertical = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                    Thumb(m.id)
+                    Column {
+                        Text(m.name, color = Color.White, fontSize = 15.sp, maxLines = 2)
+                        Text("${m.sets.size} Set${t(if (m.sets.size == 1) "" else "s", "")}", color = Color.Gray, fontSize = 13.sp)
+                    }
+                }
             }
         }
-        day.moves.forEachIndexed { i, m -> item { Item(m.name, "${m.sets.size} set") { exercise = i } } }
+        item { Back { program = -1 } }
     } else Page(rememberLazyListState()) {
         item { Back { exercise = -1 } }
         item { Loop(move.id, Modifier.size(140.dp)) }
@@ -164,30 +174,23 @@ fun Days(onStart: (Int, Day, Boolean) -> Unit) {
                 for (cell in listOf(a, b, c)) Text(cell, Modifier.weight(1f), color = color, fontSize = 15.sp, textAlign = TextAlign.Center)
             }
         }
-        row("Set", if (move.mode == "distance") "km" else if (move.mode == "time") "" else "kg", if (move.mode == "") "Reps" else "Detik", Color.Gray)
+        row("Set", if (move.mode == "distance") "km" else if (move.mode == "time") "" else "kg", if (move.mode == "") "Reps" else t("Sec", "Detik"), Color.Gray)
         move.sets.forEachIndexed { i, (kg, reps) ->
             row("${i + 1}", if (move.mode == "time") "" else kg.ifEmpty { "0" }, reps, Color.White)
         }
-        item { Text("Istirahat ${move.rest} detik", color = Color.LightGray, fontSize = 12.sp) }
+        item { Text("${t("Rest", "Istirahat")} ${move.rest} ${t("sec", "detik")}", color = Color.LightGray, fontSize = 12.sp) }
     }
 }
 
-/** The upper body, or the legs on a leg day, with the trained muscles in blue. */
+/** Sync with the phone: a setting with a switch, not a button. */
 @Composable
-private fun Body(muscles: List<String>) {
-    val assets = LocalContext.current.assets
-    val legs = muscles.isNotEmpty() && muscles.count { it in LegMuscles } * 2 > muscles.size
-    val side = if (muscles.count { it in BackMuscles } * 2 > muscles.size) "back" else "front"
-    val view = (if (legs) "legs" else "upper") + "-" + side
-    fun load(name: String) = runCatching { assets.open("watch/$name.webp").use { BitmapFactory.decodeStream(it).asImageBitmap() } }.getOrNull()
-    val base = remember(view) { load(view) }
-    val layers = remember(view, muscles) { muscles.mapNotNull { load("$view-$it") } }
-    Canvas(Modifier.fillMaxSize()) {
-        val image = base ?: return@Canvas
-        val width = (size.width * 0.76f).toInt()
-        val to = IntOffset((size.width.toInt() - width) / 2, (size.height * 0.04f).toInt())
-        drawImage(image, dstOffset = to, dstSize = IntSize(width, width))
-        // Modulate keeps the shading of the muscle under the blue.
-        for (layer in layers) drawImage(layer, dstOffset = to, dstSize = IntSize(width, width), colorFilter = ColorFilter.tint(Blue, BlendMode.Modulate))
-    }
+private fun SyncRow(on: Boolean, change: (Boolean) -> Unit) = Row(
+    Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = change).padding(horizontal = 8.dp, vertical = 8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Text(t("Sync with phone", "Sinkron HP"), Modifier.weight(1f), color = Color.LightGray, fontSize = 13.sp)
+    Box(
+        Modifier.size(34.dp, 20.dp).clip(CircleShape).background(if (on) Color(0xff008cff) else Color(0xff3a424e)).padding(2.dp),
+        if (on) Alignment.CenterEnd else Alignment.CenterStart,
+    ) { Box(Modifier.size(16.dp).clip(CircleShape).background(Color.White)) }
 }

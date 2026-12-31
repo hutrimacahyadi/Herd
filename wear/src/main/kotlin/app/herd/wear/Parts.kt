@@ -28,33 +28,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.google.android.gms.wearable.Asset
-import com.google.android.gms.wearable.Wearable
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.delay
-import java.nio.ByteBuffer
 import kotlin.math.PI
 import kotlin.math.sin
 
-/** The loops of the exercises, as the phone last sent them. */
-val Loops = mutableStateMapOf<String, Asset>()
+/** The language of the phone: Indonesian or English. */
+var Lang by mutableStateOf(java.util.Locale.getDefault().language)
+fun t(en: String, id: String) = if (Lang == "in" || Lang == "id") id else en
 
+private fun picture(context: android.content.Context, id: String) = ImageDecoder.createSource(context.assets, "anim/$id.webp")
+
+/** The movement of an exercise, from the pictures inside the watch app. */
 @Composable
 fun Loop(id: String, modifier: Modifier) {
     val context = LocalContext.current
-    var picture by remember(id) { mutableStateOf<Drawable?>(null) }
-    val asset = Loops[id]
-    LaunchedEffect(id, asset) {
-        if (asset == null) return@LaunchedEffect
-        Wearable.getDataClient(context).getFdForAsset(asset).addOnSuccessListener { response ->
-            picture = runCatching {
-                val bytes = response.inputStream.use { it.readBytes() }
-                ImageDecoder.decodeDrawable(ImageDecoder.createSource(ByteBuffer.wrap(bytes)))
-            }.getOrNull()
-        }
-    }
+    val ready = remember(id) { runCatching { ImageDecoder.decodeDrawable(picture(context, id)) }.getOrNull() }
     Box(modifier.clip(CircleShape).background(Color.White), Alignment.Center) {
-        val ready = picture
-        if (ready == null) Text("Belum ada gambar", color = Color.Gray, fontSize = 11.sp)
+        if (ready == null) Text(t("No picture", "Belum ada gambar"), color = Color.Gray, fontSize = 11.sp)
         else AndroidView({ ImageView(it) }, Modifier.fillMaxSize().padding(8.dp)) {
             it.setImageDrawable(ready)
             (ready as? AnimatedImageDrawable)?.start()
@@ -62,10 +54,20 @@ fun Loop(id: String, modifier: Modifier) {
     }
 }
 
+/** The first frame, still, for a list. */
+@Composable
+fun Thumb(id: String) {
+    val context = LocalContext.current
+    val image = remember(id) { runCatching { ImageDecoder.decodeBitmap(picture(context, id)).asImageBitmap() }.getOrNull() }
+    Box(Modifier.size(40.dp).clip(CircleShape).background(Color.White)) {
+        if (image != null) Image(image, null, Modifier.fillMaxSize().padding(2.dp))
+    }
+}
+
 @Composable
 fun Looking(id: String, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
-    Box(Modifier.fillMaxSize().background(Color.Black).clickable(onClickLabel = "Tutup", onClick = onClose).padding(14.dp)) {
+    Box(Modifier.fillMaxSize().background(Color.Black).clickable(onClickLabel = t("Close", "Tutup"), onClick = onClose).padding(14.dp)) {
         Loop(id, Modifier.fillMaxSize())
     }
 }
@@ -111,9 +113,9 @@ fun Rest(end: Long, onSkip: () -> Unit) {
             drawArc(Color(0xff4da8ff), -90f, 360f * full, false, Offset(inset, inset), box, style = Stroke(7.dp.toPx(), cap = StrokeCap.Round))
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Istirahat", color = Color.White, fontSize = 13.sp)
+            Text(t("Rest", "Istirahat"), color = Color.White, fontSize = 13.sp)
             Text("${(end - now + 999) / 1000}", color = Color.White, fontSize = 52.sp, fontWeight = FontWeight.Black)
-            Item("Lewati", "Lanjut set") {
+            Item(t("Skip", "Lewati"), t("Next set", "Lanjut set")) {
                 skipped = end
                 onSkip()
             }

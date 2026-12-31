@@ -1,5 +1,6 @@
 """Short loops of each exercise for the watch: data/anim/<id>.webp. Run from the top folder."""
 import json
+import shutil
 import numpy as np
 from PIL import Image
 from thumbs import DATA, SIZE, raster, scene
@@ -30,6 +31,8 @@ def main(only=None):
             raster(p, np.clip(color * light[:, None], 0, 255).astype(np.uint8), img, np.full((SIZE, SIZE), -1e18))
             images.append(Image.fromarray(img).resize((PIXELS, PIXELS), Image.LANCZOS))
         images[0].save(OUT / f"{e['id']}.webp", save_all=True, append_images=images[1:], duration=330, loop=0, quality=45)
+    # The watch app carries its own copy, so it never waits for the phone.
+    shutil.copytree(OUT, DATA.parent / 'wear/src/main/assets/anim', dirs_exist_ok=True)
     print('loops:', len(list(OUT.glob('*.webp'))))
 
 if __name__ == '__main__':

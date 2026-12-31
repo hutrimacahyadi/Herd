@@ -61,7 +61,7 @@ fun Session(state: DataMap?, onStop: () -> Unit) {
                 val name = state?.getString("name")
                 if (state == null || state.getLong("start") == 0L || name == null) {
                     Text(
-                        if (state != null && state.getLong("start") != 0L) "Semua set selesai" else "Buka Herd di HP",
+                        if (state != null && state.getLong("start") != 0L) t("All sets done", "Semua set selesai") else t("Open Herd on phone", "Buka Herd di HP"),
                         color = Color.White, fontSize = 16.sp, textAlign = TextAlign.Center,
                     )
                 } else {
@@ -70,7 +70,7 @@ fun Session(state: DataMap?, onStop: () -> Unit) {
                     Text(state.getString("target").orEmpty(), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
                     Button({ toPhone(context, "done:${state.getInt("item")}:${state.getInt("set")}") }, Modifier.height(44.dp), colors = blue) {
-                        Text("Set selesai")
+                        Text(t("Set done", "Set selesai"))
                     }
                 }
             } else {
