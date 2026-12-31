@@ -44,7 +44,7 @@ import com.google.android.gms.wearable.Wearable
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 
-private val Blue = Color(0xff1e90ff)
+private val Blue = Color(0xff0e3c6d)
 private val BackMuscles = setOf("Lats", "Upper Back", "Lower Back", "Traps", "Rear Delts", "Triceps", "Glutes", "Hamstrings", "Calves")
 private val LegMuscles = setOf("Quads", "Hamstrings", "Glutes", "Calves", "Tibialis", "Adductors", "Abductors", "Hip Flexors")
 
@@ -80,7 +80,7 @@ private fun Page(state: LazyListState, content: LazyListScope.() -> Unit) {
 
 @Composable
 private fun Item(title: String, detail: String, highlight: Boolean = false, onClick: () -> Unit) = Column(
-    Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(if (highlight) Color(0xff1275d2) else Color(0xff1c222b))
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(if (highlight) Color(0xff0e3c6d) else Color(0xff1c222b))
         .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
 ) {
     Text(title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2)

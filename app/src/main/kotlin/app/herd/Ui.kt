@@ -46,15 +46,15 @@ val Mist get() = Color(if (Dark) 0xff11151b else 0xfff2f5f9)
 val Card get() = Color(if (Dark) 0xff1b222c else 0xffffffff)
 val Ink get() = Color(if (Dark) 0xffedf2f8 else 0xff18222e)
 val Quiet get() = Color(if (Dark) 0xffa2aebd else 0xff546171)
-val Primary = Color(0xff1275d2)
+val Primary = Color(0xff0e3c6d)
 
 /** One height for every button, tab and input. */
 val Touch = 48.dp
 val Coral = Color(0xffd93a30)
-val Mint = Color(0xff1275d2)
+val Mint = Color(0xff0e3c6d)
 
 /** Blue that stays readable as text on both themes. */
-val Accent get() = Color(if (Dark) 0xff90c8ff else 0xff0b5394)
+val Accent get() = Color(if (Dark) 0xff90c8ff else 0xff0e3c6d)
 val Danger get() = Color(if (Dark) 0xffff8a80 else 0xffb3261e)
 
 /**

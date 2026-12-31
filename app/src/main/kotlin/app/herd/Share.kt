@@ -64,7 +64,7 @@ private fun card(context: Context, uri: Uri, record: Record, exercises: List<Exe
         c.drawText(s, x, y, paint)
     }
     // The logo of the app on its blue tile. The launcher picture has wide margins.
-    paint.color = 0xFF1275D2.toInt()
+    paint.color = 0xFF0E3C6D.toInt()
     c.drawRoundRect(RectF(72f, 72f, 192f, 192f), 34f, 34f, paint)
     val logo = BitmapFactory.decodeResource(context.resources, R.drawable.ic_logo, BitmapFactory.Options().apply { inScaled = false })
     c.drawBitmap(logo, Rect(108, 108, 324, 324), RectF(72f, 72f, 192f, 192f), paint)
@@ -84,7 +84,7 @@ private fun card(context: Context, uri: Uri, record: Record, exercises: List<Exe
         val left = 370f + i * 310f
         val at = RectF(left, 920f, left + 440f, 1360f)
         layer("recovery-$side", at, null)
-        for ((name, share) in muscles) layer("recovery-$side-$name", at, if (share >= 0.5f) 0xE61E90FF.toInt() else 0xB37CC4FF.toInt())
+        for ((name, share) in muscles) layer("recovery-$side-$name", at, if (share >= 0.5f) 0xE60E3C6D.toInt() else 0xB37CC4FF.toInt())
     }
 
     text(record.name, 72f, 1470f, 76f)

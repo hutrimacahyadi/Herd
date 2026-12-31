@@ -61,7 +61,7 @@ fun Session(state: DataMap?, onStop: () -> Unit) {
             delay(500)
         }
     }
-    val blue = ButtonDefaults.buttonColors(containerColor = Color(0xff1275d2), contentColor = Color.White)
+    val blue = ButtonDefaults.buttonColors(containerColor = Color(0xff0e3c6d), contentColor = Color.White)
     val pager = rememberPagerState { 2 }
     HorizontalPager(pager, Modifier.fillMaxSize().background(Color.Black)) { page ->
         Column(Modifier.fillMaxSize().padding(horizontal = 20.dp), Arrangement.Center, Alignment.CenterHorizontally) {

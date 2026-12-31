@@ -119,7 +119,7 @@ def main():
              'full': ((low + high) / 2, height / 0.92)}
     smooth = normals(body)
     white = np.array([255, 255, 255]) * 1.15
-    blue = rgb(0x1e90ff) * 1.15
+    blue = rgb(0x0e3c6d) * 1.15
     full = {}
     for side, turn in (('front', 1), ('back', -1)):
         axes = np.array([[turn, 0, 0], [0, 1, 0], [0, 0, turn]], float)
