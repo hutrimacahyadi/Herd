@@ -1,5 +1,8 @@
 package app.herd
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -42,7 +45,9 @@ fun NavItems(current: Tab, update: Boolean, onSelect: (Tab) -> Unit) {
                     .semantics { contentDescription = tab.label; selected = active }.height(Touch),
                 Alignment.Center,
             ) {
-                Glyph(tab.icon, if (active) Accent else Quiet, 24)
+                // The chosen icon springs up a little.
+                val grow by animateFloatAsState(if (active) 1.18f else 1f, spring(dampingRatio = 0.4f, stiffness = 500f), label = "size")
+                Box(Modifier.graphicsLayer { scaleX = grow; scaleY = grow }) { Glyph(tab.icon, if (active) Accent else Quiet, 24) }
                 if (tab == Tab.SETTINGS && update) Box(Modifier.offset(12.dp, (-11).dp).size(8.dp).background(Coral, CircleShape))
             }
         }

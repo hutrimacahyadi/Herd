@@ -69,7 +69,7 @@ fun SharedPreferences.save(programs: List<Program>) {
 internal fun Program.minutes() = (steps.sumOf { it.sets.size * (40 + it.rest) } + 59) / 60
 
 private fun Program.summary() =
-    if (steps.isEmpty()) "No exercises yet" else "${steps.size} exercises, about ${minutes()} min"
+    if (steps.isEmpty()) "No exercises yet" else "${steps.size} exercises, about ${minutes()} minutes"
 
 @Composable
 fun Panel(content: @Composable ColumnScope.() -> Unit) = Column(

@@ -83,7 +83,7 @@ fun Analytics(saved: SharedPreferences, history: List<Record>) {
     Block {
         val day = labels[picked]
         Text(if (range == 2) "${day.monthValue}/${day.year}" else "${day.dayOfMonth}/${day.monthValue}", color = Quiet, fontSize = 13.sp)
-        Text(tr("${minutes[picked].roundToInt()} min", "${minutes[picked].roundToInt()} mnt"), color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Black)
+        Text(tr("${minutes[picked].roundToInt()} minutes", "${minutes[picked].roundToInt()} menit"), color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Black)
         Canvas(Modifier.fillMaxWidth().height(130.dp).pointerInput(range) {
             detectTapGestures { picked = (it.x / size.width * labels.lastIndex).roundToInt().coerceIn(0, labels.lastIndex) }
         }) {
@@ -110,11 +110,11 @@ fun Analytics(saved: SharedPreferences, history: List<Record>) {
     }.toLong()
     val stats = listOf(
         tr("Workouts", "Latihan") to "$count",
-        tr("Avg time", "Rata-rata waktu") to (if (count == 0) "–" else "${shown.sumOf { it.end - it.start } / 60000 / count} min"),
+        tr("Average time", "Rata-rata waktu") to (if (count == 0) "–" else "${shown.sumOf { it.end - it.start } / 60000 / count} " + tr("minutes", "menit")),
         "Volume" to "$volume kg",
         tr("Sets", "Set") to "${shown.sumOf { r -> r.items.sumOf { it.sets.size } }}",
         tr("Calories", "Kalori") to "${shown.sumOf { it.kcal }} kcal",
-        tr("Avg heart rate", "Rata-rata bpm") to (if (beats.isEmpty()) "–" else "${beats.average().roundToInt()} bpm"),
+        tr("Average heart rate", "Rata-rata bpm") to (if (beats.isEmpty()) "–" else "${beats.average().roundToInt()} bpm"),
     )
     stats.chunked(2).forEach { pair ->
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

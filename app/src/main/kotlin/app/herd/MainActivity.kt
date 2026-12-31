@@ -326,7 +326,7 @@ private fun Herd(library: ExerciseLibrary) {
             onFinish = {
                 val records = saved.records(running.record())
                 keep(saved.finish(running, programs))
-                summary = running.report() + if (records.isEmpty()) "" else "\nNew PR: " +
+                summary = running.report() + if (records.isEmpty()) "" else "\nNew record: " +
                     records.joinToString { id -> exercises.find { it.id == id }?.name ?: id }
                 finished = running.record()
                 Health.write(context, running.record())

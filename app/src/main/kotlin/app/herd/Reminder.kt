@@ -45,7 +45,7 @@ object Reminder {
         if (plan.note == "Done today" || plan.next != null) return
         val program = plan.index?.let { programs[it] }
         val text = if (program == null) tr("Open Herd and pick a program.", "Buka Herd dan pilih program.")
-        else tr("${program.steps.size} exercises · about ${program.minutes()} min", "${program.steps.size} latihan · sekitar ${program.minutes()} mnt")
+        else tr("${program.steps.size} exercises · about ${program.minutes()} minutes", "${program.steps.size} latihan · sekitar ${program.minutes()} menit")
         manager.notify(
             1,
             Notification.Builder(context, "reminder").setSmallIcon(R.drawable.ic_mark)

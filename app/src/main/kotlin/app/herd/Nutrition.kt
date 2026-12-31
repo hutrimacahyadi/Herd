@@ -113,7 +113,7 @@ fun NutritionPanel(saved: SharedPreferences) {
                 picked = it; saved.edit().putString("bodyGoal", it).apply()
             }
         } else if (age != null && age < 18) {
-            Text(tr("These targets are for adults. Ask a doctor or dietitian.", "Hitungan ini untuk orang dewasa. Tanyakan ke dokter atau ahli gizi."), color = Ink, fontSize = 13.sp)
+            Text(tr("For adults. Ask a doctor or dietitian.", "Untuk dewasa. Tanya dokter atau ahli gizi."), color = Ink, fontSize = 13.sp)
         }
         FoldRow(tr("Body data", "Data tubuh"), if (ready) "$kgText kg, $cmText cm, $ageText " + tr("yrs", "thn") else "") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -125,6 +125,6 @@ fun NutritionPanel(saved: SharedPreferences) {
             Text(tr("Exercise per week", "Olahraga per minggu"), color = Quiet, fontSize = 13.sp)
             active = Choice(saved, "bodyActivity", listOf(tr("Rarely", "Jarang") to "low", "1–3×" to "mid", "4–5×" to "high"), "mid")
         }
-        Text(tr("Estimate only. Watch your weight for 2 weeks, then adjust.", "Cuma perkiraan. Pantau berat 2 minggu, lalu sesuaikan."), color = Quiet, fontSize = 12.sp)
+        Text(tr("Estimate. Adjust after 2 weeks.", "Perkiraan. Sesuaikan setelah 2 minggu."), color = Quiet, fontSize = 12.sp)
     }
 }

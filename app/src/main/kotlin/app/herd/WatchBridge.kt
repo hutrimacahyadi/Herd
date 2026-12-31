@@ -97,7 +97,7 @@ fun WatchBridge(
                 map.putString("name", exercises.find { it.id == step.id }?.name ?: step.id)
                 map.putString("target", when (step.mode) {
                     "" -> "${row.kg.ifEmpty { "0" }} kg × ${row.reps}"
-                    "time" -> "${row.reps} sec"
+                    "time" -> "${row.reps} seconds"
                     else -> "${row.kg.ifEmpty { "0" }} km"
                 })
             }

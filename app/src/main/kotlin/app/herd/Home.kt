@@ -127,7 +127,7 @@ private fun Metrics(trained: List<Record>, date: LocalDate, onHistory: () -> Uni
         Bars(weeks, (5 downTo 0).map { if (it == 0) "•" else "-$it" }, Color(0xff2f8fe8))
     }
     val minutes = days.map { day -> on(day).sumOf { it.end - it.start } / 60000.0 }
-    MetricCard(tr("Workout time", "Waktu latihan"), "${minutes.sum().toInt()}", tr("min", "mnt"), tr("${thisWeek.sets()} sets this week", "${thisWeek.sets()} set minggu ini"), onHistory) {
+    MetricCard(tr("Workout time", "Waktu latihan"), "${minutes.sum().toInt()}", tr("minutes", "menit"), tr("${thisWeek.sets()} sets this week", "${thisWeek.sets()} set minggu ini"), onHistory) {
         Bars(minutes, letters, Color(0xfff2762e))
     }
     val beats = days.map { day -> on(day).map { it.bpm }.filter { it > 0 }.let { if (it.isEmpty()) 0.0 else it.average() } }
@@ -168,14 +168,14 @@ fun HomeScreen(
                 val beats = done.map { it.bpm }.filter { it > 0 }
                 val kcal = done.sumOf { it.kcal }
                 Row(Modifier.fillMaxWidth()) {
-                    Result(tr("Time", "Waktu"), "${done.sumOf { it.end - it.start } / 60000}m", Modifier.weight(1f))
+                    Result(tr("Minutes", "Menit"), "${done.sumOf { it.end - it.start } / 60000}", Modifier.weight(1f))
                     Result("Volume", "${done.volume().toLong()} kg", Modifier.weight(1.4f))
                     Result("Bpm", if (beats.isEmpty()) "–" else "${beats.average().toInt()}", Modifier.weight(1f))
                     Result(tr("Calories", "Kalori"), if (kcal == 0) "–" else "$kcal", Modifier.weight(1f))
                 }
                 HeroButton(tr("See details", "Lihat detail"), onHistory)
             } else if (program != null) {
-                Text(tr("${program.steps.size} moves, ${program.minutes()} min", "${program.steps.size} gerakan, ${program.minutes()} mnt"), color = Color.White, fontSize = 14.sp)
+                Text(tr("${program.steps.size} moves, ${program.minutes()} minutes", "${program.steps.size} gerakan, ${program.minutes()} menit"), color = Color.White, fontSize = 14.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (step in program.steps.take(5)) Picture(step.id, Modifier.size(44.dp).clip(CircleShape).background(Color.White))
                 }
@@ -198,7 +198,7 @@ fun HomeScreen(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                 Text("$trainedDays/$goal", Modifier.clickable(onClickLabel = tr("Change target", "Ubah target")) { setting = !setting }, color = Ink, fontSize = 44.sp, fontWeight = FontWeight.Black)
                 Text(tr("days this week ✎", "hari minggu ini ✎"), Modifier.weight(1f).padding(start = 10.dp, bottom = 10.dp), color = Quiet, fontSize = 14.sp)
-                Text(tr("${streak(days)} wk streak", "streak ${streak(days)} mgg"), Modifier.padding(bottom = 10.dp), color = Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(tr("${streak(days)} week streak", "streak ${streak(days)} minggu"), Modifier.padding(bottom = 10.dp), color = Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
             if (setting) Stepper(tr("Weekly target (days)", "Target mingguan (hari)"), goal, 1, 1) {
                 goal = it.coerceAtMost(7)

@@ -137,7 +137,7 @@ private fun QuickInput(step: Step, onChange: (Step) -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Adjust("${row.kg.ifEmpty { "0" }} ${if (far) "km" else "kg"}", Modifier.weight(1f),
                 { set(row.copy(kg = row.kg.bump(-load))) }, { set(row.copy(kg = row.kg.bump(load))) })
-            Adjust("${row.reps.ifEmpty { "0" }} ${if (step.mode == "") "reps" else "sec"}", Modifier.weight(1f),
+            Adjust("${row.reps.ifEmpty { "0" }} ${if (step.mode == "") "reps" else "seconds"}", Modifier.weight(1f),
                 { set(row.copy(reps = row.reps.bump(-count))) }, { set(row.copy(reps = row.reps.bump(count))) })
         }
     }

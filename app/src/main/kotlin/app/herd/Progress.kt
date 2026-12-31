@@ -27,7 +27,7 @@ private fun Double.short() = "%.1f".format(this).removeSuffix(".0").removeSuffix
 private class Metric(val name: String, val unit: String, val of: (List<SetRow>) -> Double)
 
 private fun metrics(mode: String, weighted: Boolean): List<Metric> = when {
-    mode == "time" -> listOf(Metric("Longest", "sec") { s -> s.maxOf { it.reps.amount() } })
+    mode == "time" -> listOf(Metric("Longest", "seconds") { s -> s.maxOf { it.reps.amount() } })
     mode == "distance" -> listOf(Metric("Farthest", "km") { s -> s.maxOf { it.kg.amount() } })
     weighted -> listOf(
         Metric("Top weight", "kg") { s -> s.maxOf { it.kg.amount() } },
@@ -41,8 +41,8 @@ private fun metrics(mode: String, weighted: Boolean): List<Metric> = when {
 }
 
 private fun SetRow.label(mode: String) = when (mode) {
-    "time" -> "${reps} sec" + if (kg.isEmpty()) "" else " with $kg kg"
-    "distance" -> "$kg km in $reps sec"
+    "time" -> "${reps} seconds" + if (kg.isEmpty()) "" else " with $kg kg"
+    "distance" -> "$kg km in $reps seconds"
     else -> "${kg.ifEmpty { "0" }} kg × $reps"
 }.let { if (type.isEmpty()) it else "$type  $it" }
 

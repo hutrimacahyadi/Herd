@@ -99,7 +99,7 @@ fun WorkoutSummary(record: Record, history: List<Record>, names: Map<String, Str
             Stat(tr("Time", "Waktu"), if (minutes >= 60) "${minutes / 60}h ${minutes % 60}m" else "${minutes}m", Modifier.weight(1f))
             Stat("Volume", "${record.volume().toLong()} kg", Modifier.weight(1.3f))
             Stat(tr("Records", "Rekor"), "🏆 ${record.records(history)}", Modifier.weight(0.9f))
-            Stat("Avg bpm", "♥ ${record.bpm.takeIf { it > 0 } ?: vitals.bpm ?: "–"}", Modifier.weight(1f))
+            Stat(tr("Heart rate", "Bpm"), "♥ ${record.bpm.takeIf { it > 0 } ?: vitals.bpm ?: "–"}", Modifier.weight(1f))
             Stat(tr("Calories", "Kalori"), "${record.kcal.takeIf { it > 0 } ?: vitals.kcal ?: "–"}", Modifier.weight(0.9f))
         }
         if (!expanded) {

@@ -60,7 +60,7 @@ internal fun Step.best(): Double = sets.filter { it.type != "W" }.maxOfOrNull {
 } ?: 0.0
 
 private fun Step.unit() = when {
-    mode == "time" -> "sec"
+    mode == "time" -> "seconds"
     mode == "distance" -> "km"
     sets.any { it.kg.num() > 0 } -> "kg est. 1RM"
     else -> "reps"
@@ -167,7 +167,7 @@ fun WeekSummary(saved: SharedPreferences) {
     }.timeInMillis
     val week = history.filter { it.start >= monday }
     val minutes = week.sumOf { (it.end - it.start) / 60000 }
-    Text("${week.size} ${if (week.size == 1) "workout" else "workouts"} · $minutes min this week", color = Quiet, fontSize = 13.sp)
+    Text("${week.size} ${if (week.size == 1) "workout" else "workouts"} · $minutes minutes this week", color = Quiet, fontSize = 13.sp)
 }
 
 @Composable
@@ -200,7 +200,7 @@ fun HistoryScreen(saved: SharedPreferences, exercises: List<Exercise>, modifier:
             val key = "${r.start}"
             WorkoutSummary(r, history, names, open == key) { open = if (open == key) null else key }
             Reveal(open == key) { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (r.maxBpm > 0) Text("♥ Max ${r.maxBpm} bpm", color = Quiet, fontSize = 13.sp)
+                if (r.maxBpm > 0) Text("♥ " + tr("Highest", "Tertinggi") + " ${r.maxBpm} bpm", color = Quiet, fontSize = 13.sp)
                 if (editing == r.start) r.items.forEachIndexed { i, s ->
                     Text(names[s.id] ?: s.id, color = Primary, fontSize = 14.sp)
                     SetTable(s.sets, { sets ->
@@ -226,7 +226,7 @@ fun HistoryScreen(saved: SharedPreferences, exercises: List<Exercise>, modifier:
             val top = sessions.maxBy { it.best() }
             Column(Modifier.fillMaxWidth().press { open = if (open == id) null else id }) {
                 Text(names[key.first] ?: key.first, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text("PR ${"%.1f".format(top.best())} ${top.unit()}", color = Quiet, fontSize = 13.sp)
+                Text("Record ${"%.1f".format(top.best())} ${top.unit()}", color = Quiet, fontSize = 13.sp)
             }
             if (open == id) ExerciseProgress(history, key.first, key.second)
         }

@@ -36,6 +36,9 @@ var Theme by mutableStateOf("system")
 private fun Heading(text: String) = Text(text, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
 
 @Composable
+private fun Section(text: String) = Text(text, Modifier.padding(start = 8.dp, top = 12.dp, bottom = 2.dp), color = Quiet, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+
+@Composable
 fun <T> Segments(options: List<Pair<String, T>>, chosen: T, onChoose: (T) -> Unit) {
     Segmented(options.map { it.first }, options.indexOfFirst { it.second == chosen }) { onChoose(options[it].second) }
 }
@@ -74,15 +77,15 @@ fun SettingsScreen(
     fun keep(key: String, value: Int) = saved.edit().putInt(key, value).apply()
 
     Column(modifier.verticalScroll(rememberScrollState()).padding(padding), Arrangement.spacedBy(8.dp)) {
+        Section(tr("Workout", "Latihan"))
         Panel {
-            Heading(tr("App update", "Pembaruan aplikasi"))
-            Text("Installed version ${BuildConfig.VERSION_NAME}", color = Quiet, fontSize = 13.sp)
-            Action(Updater.label, Modifier.fillMaxWidth(), if (Updater.available) Style.PRIMARY else Style.SECONDARY, !Updater.working) { Updater.tap(context) }
+            Heading(tr("New exercise defaults", "Bawaan latihan baru"))
+            Stepper(tr("Sets", "Set"), sets, 1, 1) { sets = it; keep("sets", it) }
+            Stepper("Reps", reps, 1, 1) { reps = it; keep("reps", it) }
+            Stepper(tr("Rest (seconds)", "Istirahat (detik)"), rest, 15, 0) { rest = it; keep("rest", it) }
         }
         Panel {
-            WatchRow()
-            Heading(tr("Notifications", "Notifikasi"))
-            SwitchRow(tr("Daily workout reminder", "Pengingat latihan harian"), if (remind) tr("On, every day", "Aktif, setiap hari") else tr("Off", "Mati"), remind) { on ->
+            SwitchRow(tr("Daily workout reminder", "Pengingat latihan harian"), if (remind) tr("Every day", "Setiap hari") else tr("Off", "Mati"), remind) { on ->
                 val needs = on && Build.VERSION.SDK_INT >= 33 &&
                     context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 if (needs) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else { blocked = false; setRemind(on) }
@@ -100,28 +103,28 @@ fun SettingsScreen(
                 Text(tr("Reminder time", "Jam pengingat"), Modifier.weight(1f), color = Ink, fontSize = 15.sp)
                 Text("%02d:%02d".format(at / 60, at % 60), color = Primary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             }
-            if (blocked) Text("Notifications are blocked. Allow them for Herd in Android settings.", color = Coral, fontSize = 13.sp)
+            if (blocked) Text(tr("Allow notifications in Android settings.", "Izinkan notifikasi di pengaturan Android."), color = Coral, fontSize = 13.sp)
+        
         }
+        Section(tr("Devices and health", "Perangkat dan kesehatan"))
         HealthPanel(saved)
+        Section(tr("Appearance", "Tampilan"))
         Panel {
             Heading(tr("Language", "Bahasa"))
             Segments(listOf("Indonesia" to "id", "English" to "en"), Lang) {
                 Lang = it
                 saved.edit().putString("lang", it).apply()
             }
-        }
-        Panel {
             Heading(tr("Theme", "Tema"))
             Segments(listOf(tr("System", "Sistem") to "system", tr("Light", "Terang") to "light", tr("Dark", "Gelap") to "dark"), Theme) {
                 Theme = it
                 saved.edit().putString("theme", it).apply()
             }
         }
+        Section(tr("About", "Tentang"))
         Panel {
-            Heading(tr("Defaults for new program exercises", "Bawaan untuk latihan program baru"))
-            Stepper(tr("Sets", "Set"), sets, 1, 1) { sets = it; keep("sets", it) }
-            Stepper("Reps", reps, 1, 1) { reps = it; keep("reps", it) }
-            Stepper(tr("Rest (seconds)", "Istirahat (detik)"), rest, 15, 0) { rest = it; keep("rest", it) }
+            Heading(tr("Version ", "Versi ") + BuildConfig.VERSION_NAME)
+            Action(Updater.label, Modifier.fillMaxWidth(), if (Updater.available) Style.PRIMARY else Style.SECONDARY, !Updater.working) { Updater.tap(context) }
         }
     }
 }

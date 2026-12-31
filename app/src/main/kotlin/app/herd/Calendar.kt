@@ -91,6 +91,6 @@ fun CalendarView(history: List<Record>) {
     }
     for (r in chosen?.let { byDay[it] }.orEmpty()) Panel {
         Text(r.name, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        Text("${(r.end - r.start) / 60000} min, ${r.items.sumOf { it.sets.size }} sets", color = Quiet, fontSize = 13.sp)
+        Text("${(r.end - r.start) / 60000} minutes, ${r.items.sumOf { it.sets.size }} sets", color = Quiet, fontSize = 13.sp)
     }
 }

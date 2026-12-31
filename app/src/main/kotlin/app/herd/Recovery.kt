@@ -43,7 +43,7 @@ fun RecoveryPanel(history: List<Record>, exercises: List<Exercise>) {
                 }
             }
         }
-        Text(tr("Red: under 24 h · Yellow: 24–48 h · Green: ready", "Merah: di bawah 24 jam · Kuning: 24–48 jam · Hijau: siap"), color = Quiet, fontSize = 12.sp)
-        Text(tr("An estimate from your log, not a medical measure.", "Perkiraan dari catatan latihan, bukan ukuran medis."), color = Quiet, fontSize = 12.sp)
+        Text(tr("Red: under 24 hours · Yellow: 24–48 hours · Green: ready", "Merah: di bawah 24 jam · Kuning: 24–48 jam · Hijau: siap"), color = Quiet, fontSize = 12.sp)
+        Text(tr("Estimate only.", "Hanya perkiraan."), color = Quiet, fontSize = 12.sp)
     }
 }

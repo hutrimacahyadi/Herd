@@ -108,20 +108,18 @@ fun HealthPanel(saved: SharedPreferences) {
     val watch = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
     Panel {
         Text("Health Connect", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        if (Build.VERSION.SDK_INT < 34) Text("Needs Android 14 or newer.", color = Quiet, fontSize = 13.sp)
+        WatchRow()
+        if (Build.VERSION.SDK_INT < 34) Text(tr("Needs Android 14 or newer.", "Perlu Android 14 atau lebih baru."), color = Quiet, fontSize = 13.sp)
         else {
-            SwitchRow("Sync workouts", if (on) "New workouts are sent when you finish" else tr("Off", "Mati"), on) {
+            val last = if (synced == 0L) tr("Never synced", "Belum pernah sinkron") else DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(synced))
+            SwitchRow(tr("Sync workouts", "Sinkron latihan"), if (on) last else tr("Off", "Mati"), on) {
                 if (!it) set(false) else ask.launch(WRITE)
             }
-            Text("Sent: workout name, start and end time, as strength training. Sets and weights are not sent.", color = Quiet, fontSize = 13.sp)
-            val last = if (synced == 0L) "Never" else DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(synced))
-            Text("Last sync: $last\nWorkouts on this phone: ${history.size}", color = Ink, fontSize = 14.sp)
-            if (on) Action("Send past workouts", Modifier.fillMaxWidth()) {
+            Action(tr("Connect watch data", "Sambungkan data jam"), Modifier.fillMaxWidth()) { watch.launch(WatchPermissions) }
+            if (on) Action(tr("Send past workouts", "Kirim latihan lama"), Modifier.fillMaxWidth(), Style.NEUTRAL) {
                 Health.send(context, history) { synced = System.currentTimeMillis() }
             }
-            Text(tr("Watch: heart rate and calories are read for the time of each workout.", "Jam: detak jantung dan kalori dibaca sesuai waktu latihan."), color = Quiet, fontSize = 13.sp)
-            Action(tr("Connect watch data", "Sambungkan data jam"), Modifier.fillMaxWidth()) { watch.launch(WatchPermissions) }
-            Action("Manage Health Connect access", Modifier.fillMaxWidth(), Style.NEUTRAL) {
+            Action(tr("Manage access", "Kelola akses"), Modifier.fillMaxWidth(), Style.NEUTRAL) {
                 // Some phones refuse the first screen, so fall back to the next one.
                 val screens = listOf(
                     Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS").putExtra(Intent.EXTRA_PACKAGE_NAME, context.packageName),
