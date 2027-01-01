@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.android.gms.wearable.DataClient
@@ -68,7 +69,7 @@ fun Session(state: DataMap?, onStop: () -> Unit) {
                         color = Color.White, fontSize = 16.sp, textAlign = TextAlign.Center,
                     )
                 } else {
-                    Text(name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
+                    Text(name, Modifier.padding(horizontal = 14.dp), color = Color.White, fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text("Set ${state.getInt("set") + 1}/${state.getInt("sets")}", color = Color.LightGray, fontSize = 13.sp)
                     Text(state.getString("target").orEmpty(), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     val id = state.getString("id")

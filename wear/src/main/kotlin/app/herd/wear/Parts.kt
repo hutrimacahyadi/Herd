@@ -27,6 +27,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -88,8 +89,8 @@ fun Looking(id: String, onClose: () -> Unit) {
 }
 
 @Composable
-fun Round(label: String, onClick: () -> Unit) = Box(
-    Modifier.size(34.dp).clip(CircleShape).background(Color(0xff1c222b)).clickable(onClick = onClick), Alignment.Center,
+fun Round(label: String, size: Dp = 34.dp, onClick: () -> Unit) = Box(
+    Modifier.size(size).clip(CircleShape).background(Color(0xff1c222b)).clickable(onClick = onClick), Alignment.Center,
 ) { Text(label, color = Color.White, fontSize = 20.sp) }
 
 /** The rest, full screen: a ring that fills until the rest is over. */
