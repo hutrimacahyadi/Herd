@@ -127,8 +127,7 @@ private fun QuickInput(step: Step, onChange: (Step) -> Unit) {
     val at = step.sets.indexOfFirst { !it.done }
     if (at < 0) return
     val row = step.sets[at]
-    val fill = rememberFillDown(step.id to step.sets.size)
-    fun set(new: SetRow) = onChange(step.copy(sets = fill.apply(step.sets, at, new)))
+    fun set(new: SetRow) = onChange(step.copy(sets = fillDown(step.sets, at, new)))
     val far = step.mode == "distance"
     val load = if (far) 0.5 else 2.5
     val count = if (step.mode == "") 1.0 else 5.0
@@ -177,8 +176,7 @@ private fun Cell(text: String, modifier: Modifier) =
  */
 @Composable
 fun SetTable(sets: List<SetRow>, onChange: (List<SetRow>) -> Unit, previous: List<String>? = null, mode: String = "", onDone: (List<SetRow>) -> Unit = onChange) {
-    val fill = rememberFillDown(sets.size)
-    fun set(i: Int, new: SetRow) = onChange(fill.apply(sets, i, new))
+    fun set(i: Int, new: SetRow) = onChange(fillDown(sets, i, new))
     val gap = Arrangement.spacedBy(8.dp)
     Column(verticalArrangement = gap) {
         Row(horizontalArrangement = gap) {

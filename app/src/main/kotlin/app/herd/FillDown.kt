@@ -1,26 +1,16 @@
 package app.herd
 
-import androidx.compose.runtime.*
-
 /**
- * Typing a weight also fills the empty rows below it. A row that already had a weight is left alone.
- * The rows that follow are remembered, so "2" and then "20" both arrive in them.
+ * Changing a weight also changes the rows below it. Rows above, ticked rows and
+ * drop sets (unless the changed row is one) keep their own weight.
  */
-class FillDown {
-    private var row = -1
-    private var followers = emptySet<Int>()
-
-    fun apply(sets: List<SetRow>, at: Int, new: SetRow): List<SetRow> {
-        if (new.kg == sets[at].kg) return sets.mapIndexed { i, s -> if (i == at) new else s }
-        if (at != row) {
-            row = at
-            followers = sets.indices.filter { it > at && sets[it].kg.isEmpty() && !sets[it].done }.toSet()
-        }
-        return sets.mapIndexed { i, s ->
-            if (i == at) new else if (i in followers && !s.done) s.copy(kg = new.kg) else s
+fun fillDown(sets: List<SetRow>, at: Int, new: SetRow): List<SetRow> {
+    val changed = new.kg != sets[at].kg
+    return sets.mapIndexed { i, s ->
+        when {
+            i == at -> new
+            changed && i > at && !s.done && (s.type != "D" || new.type == "D") -> s.copy(kg = new.kg)
+            else -> s
         }
     }
 }
-
-@Composable
-fun rememberFillDown(key: Any?) = remember(key) { FillDown() }
