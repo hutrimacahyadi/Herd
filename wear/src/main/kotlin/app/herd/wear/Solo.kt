@@ -38,6 +38,18 @@ object Solo {
         save(context, workout)
     }
 
+    fun pause(context: Context) = change(context) { w ->
+        val since = w.optLong("pausedAt")
+        if (since == 0L) w.put("pausedAt", System.currentTimeMillis()).put("restEnd", 0L)
+        else w.put("paused", w.optLong("paused") + System.currentTimeMillis() - since).put("pausedAt", 0L)
+    }
+
+    /** The time trained, pauses left out. */
+    fun elapsed(workout: JSONObject): Long {
+        val now = workout.optLong("pausedAt").takeIf { it > 0 } ?: System.currentTimeMillis()
+        return now - workout.getLong("start") - workout.optLong("paused")
+    }
+
     /** Sends the ticked sets to the phone. The data layer delivers it when the phone is back. */
     fun finish(context: Context) {
         val workout = JSONObject(text ?: return)
@@ -50,7 +62,7 @@ object Solo {
             if (sets.isNotEmpty()) done.put(item.put("sets", JSONArray(sets)))
         }
         if (done.length() > 0) {
-            workout.put("items", done).put("end", System.currentTimeMillis())
+            workout.put("items", done).put("end", workout.getLong("start") + elapsed(workout))
                 .put("bpm", Live.average).put("maxBpm", Live.max).put("kcal", Live.kcal)
             val request = PutDataMapRequest.create("/herd/done/${workout.getLong("start")}")
             request.dataMap.putString("json", workout.toString())

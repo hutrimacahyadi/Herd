@@ -3,6 +3,9 @@ package app.herd.wear
 import android.app.*
 import android.content.Intent
 import android.os.*
+import androidx.core.app.NotificationCompat
+import androidx.wear.ongoing.OngoingActivity
+import androidx.wear.ongoing.Status
 import com.google.android.gms.wearable.DataClient
 import com.google.android.gms.wearable.DataMapItem
 import androidx.compose.runtime.*
@@ -13,6 +16,8 @@ import com.google.android.gms.wearable.Wearable
 
 object Live {
     var running by mutableStateOf(false)
+    /** Goes up when the watch face indicator is tapped. */
+    var reopen by mutableIntStateOf(0)
     var bpm by mutableIntStateOf(0)
     var kcal by mutableIntStateOf(0)
     var max = 0
@@ -102,6 +107,10 @@ class WorkoutService : Service() {
             restEnd = intent.getLongExtra("skip", 0)
             return START_NOT_STICKY
         }
+        if (intent?.hasExtra("pause") == true) {
+            if (intent.getBooleanExtra("pause", false)) client.pauseExerciseAsync() else client.resumeExerciseAsync()
+            return START_NOT_STICKY
+        }
         if (intent?.hasExtra("restEnd") == true) {
             schedule(intent.getLongExtra("restEnd", 0))
             return START_NOT_STICKY
@@ -112,9 +121,14 @@ class WorkoutService : Service() {
         Live.kcal = 0
         getSystemService(NotificationManager::class.java)
             .createNotificationChannel(NotificationChannel("workout", "Workout", NotificationManager.IMPORTANCE_LOW))
-        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        startForeground(1, Notification.Builder(this, "workout").setSmallIcon(R.drawable.ic_mark)
-            .setContentTitle("Herd").setContentIntent(open).setOngoing(true).build())
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("workout", true), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val notification = NotificationCompat.Builder(this, "workout").setSmallIcon(R.drawable.ic_mark)
+            .setContentTitle("Herd").setContentIntent(open).setOngoing(true).setCategory(NotificationCompat.CATEGORY_WORKOUT)
+        // Shows the running workout on the watch face; a tap on it comes back here.
+        OngoingActivity.Builder(applicationContext, 1, notification).setStaticIcon(R.drawable.ic_mark).setTouchIntent(open)
+            .setStatus(Status.Builder().addTemplate(t("Workout", "Latihan")).build()).build().apply(applicationContext)
+        startForeground(1, notification.build())
         client.setUpdateCallback(callback)
         Wearable.getDataClient(this).addListener(phone)
         loadRest()

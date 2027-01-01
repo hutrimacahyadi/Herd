@@ -59,10 +59,10 @@ fun Session(state: DataMap?, onHome: () -> Unit, onStop: () -> Unit) {
     val context = LocalContext.current
     BackHandler(onBack = onHome)
     val blue = ButtonDefaults.buttonColors(containerColor = Color(0xff0e3c6d), contentColor = Color.White)
-    val pager = rememberPagerState { 2 }
+    val pager = rememberPagerState { 3 }
     var looking by remember { mutableStateOf(false) }
     HorizontalPager(pager, Modifier.fillMaxSize().background(Color.Black)) { page ->
-        Column(Modifier.fillMaxSize().padding(horizontal = 20.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxSize().padding(horizontal = if (page == 2) 0.dp else 20.dp), Arrangement.Center, Alignment.CenterHorizontally) {
             if (page == 0) {
                 val name = state?.getString("name")
                 if (state == null || state.getLong("start") == 0L || name == null) {
@@ -81,14 +81,18 @@ fun Session(state: DataMap?, onHome: () -> Unit, onStop: () -> Unit) {
                         Text(t("Set done", "Set selesai"))
                     }
                 }
-            } else {
-                Text("♥ ${if (Live.bpm > 0) Live.bpm else "–"}", color = Color.White, fontSize = 40.sp)
-                Text("${Live.kcal} kcal", color = Color.LightGray, fontSize = 16.sp)
-                Spacer(Modifier.height(12.dp))
-                Button(onStop, Modifier.height(48.dp), colors = blue) { Text("Stop") }
-                Spacer(Modifier.height(6.dp))
-                Button(onHome, Modifier.height(40.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xff1c222b), contentColor = Color.White)) {
-                    Text(t("Home", "Beranda"))
+            } else if (page == 1 && state != null && state.getString("name") != null && state.getLong("start") != 0L) {
+                val item = state.getInt("item")
+                val sets = state.getInt("sets")
+                Pill("+ Set", null, 130.dp, 40.dp, true) { toPhone(context, "add:$item:$sets") }
+                Spacer(Modifier.height(8.dp))
+                Pill(t("Skip set", "Lewati set"), null, 130.dp, 40.dp) { toPhone(context, "skip:$item:${state.getInt("set")}:$sets") }
+            } else if (page == 2) {
+                val start = state?.getLong("start") ?: 0L
+                BoxWithConstraints {
+                    HeartPage(maxHeight, { if (start > 0) System.currentTimeMillis() - start else 0L }, false) {
+                        HoldButton(t("Hold to stop", "Tahan: stop"), 130.dp, 36.dp, {}, onStop)
+                    }
                 }
             }
         }

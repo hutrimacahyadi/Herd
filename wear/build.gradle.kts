@@ -41,5 +41,7 @@ dependencies {
     implementation(libs.activity.compose)
     implementation("androidx.health:health-services-client:1.0.0")
     implementation("com.google.android.gms:play-services-wearable:19.0.0")
+    implementation("androidx.core:core:1.15.0")
+    implementation("androidx.wear:wear-ongoing:1.1.0")
     implementation("com.google.guava:guava:33.4.0-android")
 }

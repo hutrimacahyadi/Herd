@@ -62,6 +62,17 @@ fun WatchBridge(
                     .putInt("heartMax", Heart.max).putInt("heartKcal", Heart.kcal).apply()
             } else if (message.path == "/herd/cmd" && parts[0] == "start") {
                 parts.getOrNull(1)?.toIntOrNull()?.let { start(it) }
+            } else if (message.path == "/herd/cmd" && (parts[0] == "add" || parts[0] == "skip") && running != null) {
+                val i = parts.getOrNull(1)?.toIntOrNull() ?: return@OnMessageReceivedListener
+                val step = running.items.getOrNull(i) ?: return@OnMessageReceivedListener
+                // The set count the watch saw: a message that arrives twice changes nothing.
+                if (parts.last().toIntOrNull() != step.sets.size || step.sets.isEmpty()) return@OnMessageReceivedListener
+                val sets = if (parts[0] == "add") step.sets + step.sets.last().copy(done = false) else {
+                    val j = parts.getOrNull(2)?.toIntOrNull() ?: return@OnMessageReceivedListener
+                    if (step.sets.size < 2 || step.sets.getOrNull(j)?.done != false) return@OnMessageReceivedListener
+                    step.sets.filterIndexed { n, _ -> n != j }
+                }
+                change(running.copy(items = running.items.mapIndexed { n, s -> if (n == i) step.copy(sets = sets) else s }))
             } else if (message.path == "/herd/cmd" && parts[0] == "done" && running != null) {
                 val i = parts.getOrNull(1)?.toIntOrNull() ?: return@OnMessageReceivedListener
                 val j = parts.getOrNull(2)?.toIntOrNull() ?: return@OnMessageReceivedListener

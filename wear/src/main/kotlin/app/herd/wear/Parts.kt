@@ -109,16 +109,22 @@ fun Rest(end: Long, onSkip: () -> Unit) {
     if (end <= now || skipped == end) return
     val full = (1f - (end - now) / total.toFloat()).coerceIn(0f, 1f)
     Box(Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) {}, Alignment.Center) {
+        val left = (end - now + 999) / 1000
+        val color = if (left <= 3) Color(0xffffa726) else Color(0xff4da8ff)
         Canvas(Modifier.fillMaxSize()) {
-            val inset = 8.dp.toPx()
+            val inset = 9.dp.toPx()
             val box = Size(size.width - inset * 2, size.height - inset * 2)
-            val line = Stroke(7.dp.toPx(), cap = StrokeCap.Round)
+            val line = Stroke(9.dp.toPx(), cap = StrokeCap.Round)
             drawArc(Color(0xff1c222b), 0f, 360f, false, Offset(inset, inset), box, style = line)
-            drawArc(Color(0xff4da8ff), -90f, 360f * full, false, Offset(inset, inset), box, style = line)
+            // The ring empties as the rest runs out, with a soft glow under it.
+            drawArc(color.copy(alpha = 0.25f), -90f, 360f * (1f - full), false, Offset(inset, inset), box, style = Stroke(16.dp.toPx(), cap = StrokeCap.Round))
+            drawArc(color, -90f, 360f * (1f - full), false, Offset(inset, inset), box, style = line)
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(t("Rest", "Istirahat"), color = Color.LightGray, fontSize = 13.sp)
-            Text("${(end - now + 999) / 1000}", color = Color.White, fontSize = 52.sp, fontWeight = FontWeight.Black)
+            Text(t("REST", "ISTIRAHAT"), color = color, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(clock(left * 1000), color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.Black)
+            if (Live.bpm > 0) Text("♥ ${Live.bpm}", color = Color(0xffff4d5a), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(20.dp))
         }
         // A small pill near the bottom. The area that takes the tap is larger than the pill.
         Box(

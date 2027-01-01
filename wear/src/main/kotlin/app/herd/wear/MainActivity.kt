@@ -31,6 +31,11 @@ private val needed = listOfNotNull(
 ).toTypedArray()
 
 class MainActivity : ComponentActivity() {
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.hasExtra("workout")) Live.reopen++
+    }
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         Solo.load(this)
@@ -66,6 +71,11 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(running, solo == null) {
                 if (!running) home = false
                 if (solo == null) soloAt = 0
+            }
+            LaunchedEffect(Live.reopen) { if (Live.reopen > 0) home = false }
+            val paused = solo != null && JSONObject(solo).optLong("pausedAt") > 0
+            LaunchedEffect(paused, Live.running) {
+                if (solo != null && Live.running) startService(Intent(service).putExtra("pause", paused))
             }
             val restEnd = solo?.let { JSONObject(it).getLong("restEnd") } ?: 0L
             LaunchedEffect(restEnd, Live.running) {

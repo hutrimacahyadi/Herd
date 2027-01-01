@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.max
 
@@ -35,6 +36,7 @@ fun SoloScreen(text: String, at: Int, onAt: (Int) -> Unit, onHome: () -> Unit, o
     val workout = JSONObject(text)
     val items = workout.getJSONArray("items")
     BackHandler(onBack = onHome)
+    val paused = workout.optLong("pausedAt") > 0
     var looking by remember { mutableStateOf(false) }
     val item = items.getJSONObject(at.coerceIn(0, items.length() - 1))
     val sets = item.getJSONArray("sets")
@@ -79,31 +81,40 @@ fun SoloScreen(text: String, at: Int, onAt: (Int) -> Unit, onHome: () -> Unit, o
                                 edit { it.put("reps", it.getString("reps").step(sign * if (mode == "") 1.0 else 5.0)) }
                             }
                             Spacer(Modifier.height(d * 0.03f))
-                            Pill(t("Set done", "Set selesai"), null, d * 0.6f, d * 0.17f, true) {
-                                Solo.change(context) { w ->
+                            Pill(if (paused) t("Resume", "Lanjutkan") else t("Set done", "Set selesai"), null, d * 0.6f, d * 0.17f, true) {
+                                if (paused) Solo.pause(context) else Solo.change(context) { w ->
                                     w.getJSONArray("items").getJSONObject(at).getJSONArray("sets").getJSONObject(set).put("done", true)
                                     w.put("restEnd", System.currentTimeMillis() + item.getInt("rest") * 1000L)
                                 }
                             }
                         }
                     }
-                    // Page two: the movement and the other exercises.
+                    // Page two: change the sets, the movement and the other exercises.
                     1 -> Column(Modifier.fillMaxSize(), Arrangement.spacedBy(d * 0.03f, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-                        Pill(t("Show movement", "Lihat gerakan"), null, d * 0.72f, d * 0.18f) { looking = true }
-                        if (at < items.length() - 1) Pill(t("Next", "Berikutnya"), items.getJSONObject(at + 1).getString("name"), d * 0.76f, d * 0.2f) { go(at + 1) }
-                        if (at > 0) Pill(t("Previous", "Sebelumnya"), items.getJSONObject(at - 1).getString("name"), d * 0.72f, d * 0.2f) { go(at - 1) }
+                        fun change(edit: (JSONArray) -> Unit) {
+                            Solo.change(context) { edit(it.getJSONArray("items").getJSONObject(at).getJSONArray("sets")) }
+                            scope.launch { pager.scrollToPage(0) }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(d * 0.02f)) {
+                            Pill("+ Set", null, d * 0.32f, d * 0.14f, true) {
+                                change { it.put(JSONObject(it.getJSONObject(it.length() - 1).toString()).put("done", false)) }
+                            }
+                            // The last set cannot go: use Next to leave the exercise.
+                            Pill(t("Skip set", "Lewati"), null, d * 0.32f, d * 0.14f) {
+                                if (set != null && sets.length() > 1) change { it.remove(set) }
+                            }
+                        }
+                        Pill(t("Show movement", "Lihat gerakan"), null, d * 0.72f, d * 0.14f) { looking = true }
+                        if (at < items.length() - 1) Pill(t("Next", "Berikutnya"), items.getJSONObject(at + 1).getString("name"), d * 0.76f, d * 0.17f) { go(at + 1) }
+                        if (at > 0) Pill(t("Previous", "Sebelumnya"), items.getJSONObject(at - 1).getString("name"), d * 0.64f, d * 0.17f) { go(at - 1) }
                     }
-                    // Page three: the heart, and the end.
-                    else -> Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
-                        Text("♥ ${if (Live.bpm > 0) Live.bpm else "–"}", color = Color.White, fontSize = 32.sp)
-                        Text("${Live.kcal} kcal", color = Color.LightGray, fontSize = 15.sp)
-                        Spacer(Modifier.height(d * 0.05f))
-                        Pill(t("Finish workout", "Selesai latihan"), null, d * 0.68f, d * 0.18f, true) {
+                    // Page three: time and heart. Tap to pause, hold to finish.
+                    else -> HeartPage(d, { Solo.elapsed(workout) }, paused) {
+                        HoldButton(if (paused) t("Resume", "Lanjut") else t("Pause", "Jeda"), d * 0.6f, d * 0.17f, { Solo.pause(context) }) {
                             Solo.finish(context)
                             onEnd()
                         }
-                        Spacer(Modifier.height(d * 0.03f))
-                        Pill(t("Home", "Beranda"), null, d * 0.5f, d * 0.15f, onClick = onHome)
+                        Text(t("Hold to finish", "Tahan untuk selesai"), color = Color.Gray, fontSize = 9.sp)
                     }
                 }
             }
@@ -126,7 +137,7 @@ private fun Adjust(label: String, d: Dp, change: (Int) -> Unit) = Row(Modifier.h
 
 /** A button of a fixed size, so it can be kept inside the round screen. */
 @Composable
-private fun Pill(title: String, detail: String?, width: Dp, height: Dp, highlight: Boolean = false, onClick: () -> Unit) = Column(
+internal fun Pill(title: String, detail: String?, width: Dp, height: Dp, highlight: Boolean = false, onClick: () -> Unit) = Column(
     Modifier.size(width, height).clip(CircleShape).background(Color(if (highlight) 0xff0e3c6d else 0xff1c222b))
         .clickable(onClick = onClick).padding(horizontal = 14.dp),
     Arrangement.Center, Alignment.CenterHorizontally,
