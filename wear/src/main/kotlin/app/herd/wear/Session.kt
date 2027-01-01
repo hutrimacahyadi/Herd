@@ -2,6 +2,7 @@ package app.herd.wear
 
 import android.content.Context
 import android.content.Intent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -54,8 +55,9 @@ fun phoneState(): DataMap? {
 
 /** Page one is the set to do, page two the heart. Swipe between them. */
 @Composable
-fun Session(state: DataMap?, onStop: () -> Unit) {
+fun Session(state: DataMap?, onHome: () -> Unit, onStop: () -> Unit) {
     val context = LocalContext.current
+    BackHandler(onBack = onHome)
     val blue = ButtonDefaults.buttonColors(containerColor = Color(0xff0e3c6d), contentColor = Color.White)
     val pager = rememberPagerState { 2 }
     var looking by remember { mutableStateOf(false) }
@@ -84,6 +86,10 @@ fun Session(state: DataMap?, onStop: () -> Unit) {
                 Text("${Live.kcal} kcal", color = Color.LightGray, fontSize = 16.sp)
                 Spacer(Modifier.height(12.dp))
                 Button(onStop, Modifier.height(48.dp), colors = blue) { Text("Stop") }
+                Spacer(Modifier.height(6.dp))
+                Button(onHome, Modifier.height(40.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xff1c222b), contentColor = Color.White)) {
+                    Text(t("Home", "Beranda"))
+                }
             }
         }
     }

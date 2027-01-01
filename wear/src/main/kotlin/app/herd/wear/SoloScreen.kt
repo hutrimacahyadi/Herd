@@ -1,5 +1,6 @@
 package app.herd.wear
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
@@ -8,7 +9,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,11 +30,11 @@ import kotlin.math.max
 private fun String.step(by: Double) = max((replace(',', '.').toDoubleOrNull() ?: 0.0) + by, 0.0).toString().removeSuffix(".0")
 
 @Composable
-fun SoloScreen(text: String, onEnd: () -> Unit) {
+fun SoloScreen(text: String, at: Int, onAt: (Int) -> Unit, onHome: () -> Unit, onEnd: () -> Unit) {
     val context = LocalContext.current
     val workout = JSONObject(text)
     val items = workout.getJSONArray("items")
-    var at by rememberSaveable { mutableStateOf(0) }
+    BackHandler(onBack = onHome)
     var looking by remember { mutableStateOf(false) }
     val item = items.getJSONObject(at.coerceIn(0, items.length() - 1))
     val sets = item.getJSONArray("sets")
@@ -45,7 +45,7 @@ fun SoloScreen(text: String, onEnd: () -> Unit) {
     val pager = rememberPagerState { 3 }
     val scope = rememberCoroutineScope()
     fun go(to: Int) {
-        at = to
+        onAt(to)
         scope.launch { pager.scrollToPage(0) }
     }
     val density = LocalDensity.current
@@ -95,13 +95,15 @@ fun SoloScreen(text: String, onEnd: () -> Unit) {
                     }
                     // Page three: the heart, and the end.
                     else -> Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
-                        Text("♥ ${if (Live.bpm > 0) Live.bpm else "–"}", color = Color.White, fontSize = 38.sp)
+                        Text("♥ ${if (Live.bpm > 0) Live.bpm else "–"}", color = Color.White, fontSize = 32.sp)
                         Text("${Live.kcal} kcal", color = Color.LightGray, fontSize = 15.sp)
                         Spacer(Modifier.height(d * 0.05f))
-                        Pill(t("Finish workout", "Selesai latihan"), null, d * 0.68f, d * 0.19f, true) {
+                        Pill(t("Finish workout", "Selesai latihan"), null, d * 0.68f, d * 0.18f, true) {
                             Solo.finish(context)
                             onEnd()
                         }
+                        Spacer(Modifier.height(d * 0.03f))
+                        Pill(t("Home", "Beranda"), null, d * 0.5f, d * 0.15f, onClick = onHome)
                     }
                 }
             }

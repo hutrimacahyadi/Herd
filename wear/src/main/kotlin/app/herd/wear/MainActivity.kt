@@ -6,6 +6,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import org.json.JSONObject
 import kotlinx.coroutines.delay
 import androidx.activity.ComponentActivity
@@ -58,6 +59,14 @@ class MainActivity : ComponentActivity() {
                     stopService(service)
                 }
             }
+            // Home can be shown over a running workout, which keeps going.
+            var home by rememberSaveable { mutableStateOf(false) }
+            var soloAt by rememberSaveable { mutableStateOf(0) }
+            val running = solo != null || Live.running
+            LaunchedEffect(running, solo == null) {
+                if (!running) home = false
+                if (solo == null) soloAt = 0
+            }
             val restEnd = solo?.let { JSONObject(it).getLong("restEnd") } ?: 0L
             LaunchedEffect(restEnd, Live.running) {
                 if (solo != null && Live.running) startService(Intent(service).putExtra("restEnd", restEnd))
@@ -75,15 +84,20 @@ class MainActivity : ComponentActivity() {
             if (asked != null) Box(Modifier.fillMaxSize().background(Color.Black), Alignment.Center) {
                 Text(t("Starting…", "Memulai…"), color = Color.White, fontSize = 16.sp)
             }
-            else if (solo != null) SoloScreen(solo) { stopService(service) }
-            else if (Live.running) Session(state) { stopService(service) }
-            else Days { program, day, sync ->
-                if (!sync && day.moves.isNotEmpty()) Solo.begin(this, day)
+            else if (solo != null && !home) SoloScreen(solo, soloAt, { soloAt = it }, { home = true }) { stopService(service) }
+            else if (solo == null && Live.running && !home) Session(state, { home = true }) { stopService(service) }
+            else Days(if (running) ({ home = false }) else null) { program, day, sync ->
+                if (running) {
+                    // One workout at a time.
+                    Toast.makeText(this, t("Finish the current workout first", "Selesaikan latihan yang berjalan dulu"), Toast.LENGTH_SHORT).show()
+                    home = false
+                }
+                else if (!sync && day.moves.isNotEmpty()) Solo.begin(this, day)
                 else if (workout == 0L) {
                     // An older phone app sends no exercises, so only the phone can start those.
                     if (day.moves.isEmpty()) toPhone(this, "start:$program") else asked = program to day
                 }
-                record()
+                if (!running) record()
             }
         }
     }

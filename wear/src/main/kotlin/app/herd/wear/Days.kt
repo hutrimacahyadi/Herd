@@ -85,7 +85,7 @@ private fun Back(onClick: () -> Unit) = Box(
 
 /** Programs, then one program with its muscles and exercises, then the sets of one exercise. */
 @Composable
-fun Days(onStart: (Int, Day, Boolean) -> Unit) {
+fun Days(resume: (() -> Unit)? = null, onStart: (Int, Day, Boolean) -> Unit) {
     val context = LocalContext.current
     var list by remember { mutableStateOf(emptyList<Day>()) }
     var today by remember { mutableIntStateOf(-1) }
@@ -122,6 +122,9 @@ fun Days(onStart: (Int, Day, Boolean) -> Unit) {
     val moves = rememberLazyListState()
     if (day == null) Page(programs) {
         item { Text("Program", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+        if (resume != null) item {
+            Item(t("Back to workout", "Kembali ke latihan"), t("Still running", "Masih berjalan"), true, resume)
+        }
         item {
             SyncRow(sync) {
                 sync = it
