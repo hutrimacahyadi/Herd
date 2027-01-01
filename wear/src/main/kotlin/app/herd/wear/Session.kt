@@ -93,6 +93,7 @@ fun Session(state: DataMap?, onHome: () -> Unit, onStop: () -> Unit) {
             }
         }
     }
+    if (pager.currentPage == 0) Box(Modifier.fillMaxSize(), Alignment.TopCenter) { HomeChip(Modifier, onHome) }
     if (looking) state?.getString("id")?.let { Looking(it) { looking = false } }
     val restEnd = state?.getLong("restEnd") ?: 0L
     // A skipped rest must not buzz when its time runs out.

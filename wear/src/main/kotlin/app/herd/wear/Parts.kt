@@ -134,3 +134,13 @@ fun Rest(end: Long, onSkip: () -> Unit) {
         }
     }
 }
+
+/** The way out of a workout screen, at the top. The area that takes the tap is larger than the pill. */
+@Composable
+fun HomeChip(modifier: Modifier, onClick: () -> Unit) = Box(modifier.size(88.dp, 26.dp).clickable(onClick = onClick), Alignment.Center) {
+    Text(
+        "‹ ${t("Home", "Beranda")}",
+        Modifier.background(Color(0xff1c222b), CircleShape).padding(horizontal = 9.dp, vertical = 2.dp),
+        color = Color.White, fontSize = 10.sp, maxLines = 1,
+    )
+}

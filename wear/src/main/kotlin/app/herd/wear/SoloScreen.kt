@@ -107,6 +107,7 @@ fun SoloScreen(text: String, at: Int, onAt: (Int) -> Unit, onHome: () -> Unit, o
                     }
                 }
             }
+            if (pager.currentPage == 0) HomeChip(Modifier.align(Alignment.TopCenter), onHome)
             Row(Modifier.align(Alignment.BottomCenter).padding(bottom = d * 0.06f), Arrangement.spacedBy(5.dp)) {
                 repeat(3) { Box(Modifier.size(5.dp).clip(CircleShape).background(if (it == pager.currentPage) Color.White else Color.DarkGray)) }
             }
