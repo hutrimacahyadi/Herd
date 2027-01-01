@@ -77,7 +77,7 @@ fun ExerciseScreen(
         Column(modifier.background(Card, RoundedCornerShape(28.dp)).padding(vertical = 14.dp), Arrangement.spacedBy(10.dp)) {
             if (panel == null && similar.isNotEmpty()) {
                 Text(tr("Similar exercises", "Latihan serupa"), Modifier.padding(horizontal = 16.dp), color = Quiet, fontSize = 13.sp)
-                Scroller { for (item in similar) Chip(item.name, false) { onOpen(item) } }
+                Scroller { for (item in similar) Chip(item.title, false) { onOpen(item) } }
             }
             if (panel == Icon.BODY) Scroller {
                 exercise.muscles.forEachIndexed { i, item ->
@@ -124,7 +124,7 @@ fun ExerciseScreen(
         Row(Modifier.padding(12.dp, 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             BackButton(onBack)
             Text(
-                exercise.name, color = Ink, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold,
+                exercise.title, color = Ink, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold,
                 maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
             IconButton(
@@ -144,7 +144,7 @@ fun ExerciseScreen(
             }
         }
     }
-    if (log) Sheet(exercise.name, { log = false }) { ExerciseLog(exercise.id) }
+    if (log) Sheet(exercise.title, { log = false }) { ExerciseLog(exercise.id) }
 }
 
 @Composable

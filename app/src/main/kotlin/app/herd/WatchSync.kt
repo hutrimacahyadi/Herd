@@ -16,7 +16,7 @@ fun sendToWatch(context: Context, programs: List<Program>, exercises: List<Exerc
         val muscles = p.steps.flatMap { byId[it.id]?.muscles.orEmpty() }.filter { it.share >= 0.5f }.map { it.name }.distinct()
         JSONObject().put("name", p.name).put("count", p.steps.size).put("min", p.minutes()).put("muscles", JSONArray(muscles))
             .put("moves", JSONArray(p.steps.map { step ->
-                JSONObject().put("id", step.id).put("name", byId[step.id]?.name ?: step.id).put("mode", step.mode).put("rest", step.rest)
+                JSONObject().put("id", step.id).put("name", byId[step.id]?.title ?: step.id).put("mode", step.mode).put("rest", step.rest)
                     .put("sets", JSONArray(step.sets.map { JSONArray(listOf(it.kg, it.reps)) }))
             }))
     })

@@ -18,7 +18,7 @@ object LiveUpdate {
     private var names = emptyMap<String, String>()
 
     private fun exerciseName(context: Context, id: String): String {
-        if (names.isEmpty()) names = runCatching { ExerciseLibrary(context.assets).exercises().associate { it.id to it.name } }.getOrDefault(emptyMap())
+        if (names.isEmpty()) names = runCatching { ExerciseLibrary(context.assets).exercises().associate { it.id to it.title } }.getOrDefault(emptyMap())
         return names[id] ?: id
     }
 

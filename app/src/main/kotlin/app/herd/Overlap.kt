@@ -86,7 +86,7 @@ fun OverlapHint(at: Int, steps: List<Step>, byId: Map<String, Exercise>, onSwap:
         .take(3)
 
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
-        Text(tr("Does the same job as ${twin.name}", "Fungsinya sama dengan ${twin.name}"), color = Coral, fontSize = 13.sp)
-        for (option in options) Action(tr("Swap to ${option.name}", "Ganti ke ${option.name}"), Modifier.fillMaxWidth()) { onSwap(option.id) }
+        Text(tr("Does the same job as ${twin.title}", "Fungsinya sama dengan ${twin.title}"), color = Coral, fontSize = 13.sp)
+        for (option in options) Action(tr("Swap to ${option.title}", "Ganti ke ${option.title}"), Modifier.fillMaxWidth()) { onSwap(option.id) }
     }
 }

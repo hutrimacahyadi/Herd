@@ -40,10 +40,26 @@ fun Exercise.isIn(part: String) =
 
 fun Exercise.isInGroup(group: String) = Groups.getValue(group).any { works(it) }
 
+// Names used by other apps, such as Hevy, and what Herd calls the same thing.
+private val Aliases = listOf(
+    "shoulder press" to "overhead press", "military press" to "overhead press",
+    "pec deck" to "pec fly", "butterfly" to "pec fly",
+    "push down" to "pushdown", "pull down" to "pulldown", "skull crusher" to "skullcrusher",
+    "pullup" to "pull up", "pushup" to "push up", "chinup" to "chin up",
+    "triceps" to "tricep", "flye" to "fly", "rdl" to "romanian deadlift",
+    "db" to "dumbbell", "bb" to "barbell",
+)
+
+/** Lower case without brackets or hyphens, so "Bench Press (Barbell)" is just four words. */
+private fun plain(text: String) = text.lowercase().replace(Regex("[^a-z0-9]+"), " ").trim()
+
+private fun renamed(text: String) = Aliases.fold(text) { out, (from, to) -> out.replace(Regex("\\b$from\\b"), to) }
+
 /** Every word is in the name, or the words that are not name a muscle, group or subcategory. */
 fun Exercise.matches(search: String): Boolean {
-    val words = search.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
-    val (inName, others) = words.partition { name.contains(it, ignoreCase = true) }
+    val words = renamed(plain(search)).split(" ").filter { it.isNotEmpty() }
+    val known = plain("$name $equipment").let { "$it ${renamed(it)}" }
+    val (inName, others) = words.partition { it in known }
     if (others.isEmpty()) return true
     val labels = Groups.keys.filter { isInGroup(it) } +
         Groups.values.flatten().filter { works(it) } +

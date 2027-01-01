@@ -144,7 +144,7 @@ fun PlannerScreen(
     val week = remember(exercises, days, focus, kit, goal, shift) {
         plan(exercises, days, focus, kit, Goals.getValue(goal), shift)
     }
-    val names = remember(exercises) { exercises.associate { it.id to it.name } }
+    val names = remember(exercises) { exercises.associate { it.id to it.title } }
     BackHandler(onBack = onClose)
     Column(Modifier.fillMaxSize().background(Mist).pointerInput(Unit) {}.safeDrawingPadding().padding(12.dp), Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {

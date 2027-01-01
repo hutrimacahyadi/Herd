@@ -242,7 +242,7 @@ private fun Herd(library: ExerciseLibrary) {
                                     ) { toggleFavorite(item.id) }
                                 }
                             }
-                            Text(item.name, color = Ink, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(item.title, color = Ink, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(item.muscles.maxByOrNull { it.share }?.name ?: "", color = Quiet, fontSize = 12.sp, maxLines = 1)
                         }
                     }
@@ -352,7 +352,7 @@ private fun Herd(library: ExerciseLibrary) {
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     BackButton { adding = null }
-                    Text("Add ${exercise.name} to", Modifier.weight(1f), color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text("Add ${exercise.title} to", Modifier.weight(1f), color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 }
                 programs.forEachIndexed { i, program ->
                     Chip(program.name, false, Modifier.fillMaxWidth(), idle = Card) {

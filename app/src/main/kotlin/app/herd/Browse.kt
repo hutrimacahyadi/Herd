@@ -108,7 +108,7 @@ fun ExerciseRow(exercise: Exercise, onClick: () -> Unit, end: @Composable RowSco
     ) {
         Picture(exercise.id, Modifier.size(64.dp))
         Column(Modifier.weight(1f)) {
-            Text(exercise.name, color = Ink, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(exercise.title, color = Ink, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val muscle = exercise.muscles.maxByOrNull { it.share }?.name
             Text(listOfNotNull(muscle, exercise.equipment).joinToString(" · "), color = Quiet, fontSize = 12.sp, maxLines = 1)
         }

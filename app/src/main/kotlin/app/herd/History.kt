@@ -182,7 +182,7 @@ fun HistoryScreen(saved: SharedPreferences, exercises: List<Exercise>, modifier:
         saved.saveHistory(new, touched)
         LogWidget.refresh(context)
     }
-    val names = remember(exercises) { exercises.associate { it.id to it.name } }
+    val names = remember(exercises) { exercises.associate { it.id to it.title } }
     var progress by remember { mutableStateOf(false) }
     var calendar by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf<String?>(null) }

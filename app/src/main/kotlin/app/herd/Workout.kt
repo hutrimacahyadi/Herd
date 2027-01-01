@@ -290,7 +290,7 @@ fun WorkoutScreen(
                         val done = step.sets.count { it.done }
                         Picture(step.id, Modifier.size(44.dp).clip(CircleShape).background(Mist))
                         Column(Modifier.weight(1f)) {
-                            Text(exercise?.name ?: step.id, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text(exercise?.title ?: step.id, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                             Text(tr("$done of ${step.sets.size} sets", "$done dari ${step.sets.size} set"), color = Quiet, fontSize = 13.sp)
                         }
                         if (done == step.sets.size) Glyph(Icon.CHECK, Accent) else Glyph(Icon.DOWN, Quiet)
@@ -301,7 +301,7 @@ fun WorkoutScreen(
                                 Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
                             ) {
                                 Picture(step.id, Modifier.size(52.dp).clip(CircleShape).background(Mist))
-                                Text(exercise?.name ?: step.id, color = Primary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                Text(exercise?.title ?: step.id, color = Primary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                             }
                             IconButton(Icon.MORE, "Exercise options", Card, size = 48) { menu = i }
                         }
@@ -388,8 +388,8 @@ fun WorkoutScreen(
         val old = swapping?.let { workout.items.getOrNull(it) }
         val oldAt = swapping ?: 0
         val source = old?.let { byId[it.id] }
-        if (old != null && source != null) Sheet("Replace ${source.name}", { swapping = null }) {
-            for (e in alternatives(source, exercises)) Choice(e.name, false) {
+        if (old != null && source != null) Sheet("Replace ${source.title}", { swapping = null }) {
+            for (e in alternatives(source, exercises)) Choice(e.title, false) {
                 // Ticked sets stay with the old exercise. Only what is left moves to the new one.
                 val (done, open) = old.sets.partition { it.done }
                 val rows = open.ifEmpty { listOf(old.sets.last()) }.map { it.copy(kg = "", done = false) }

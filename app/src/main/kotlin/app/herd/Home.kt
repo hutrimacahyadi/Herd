@@ -147,7 +147,7 @@ fun HomeScreen(
     saved: SharedPreferences, history: List<Record>, programs: List<Program>, exercises: List<Exercise>,
     onStart: (Int) -> Unit, onPrograms: () -> Unit, onHistory: () -> Unit, modifier: Modifier, padding: PaddingValues,
 ) {
-    val names = remember(exercises) { exercises.associate { it.id to it.name } }
+    val names = remember(exercises) { exercises.associate { it.id to it.title } }
     val trained = history.filter { it.items.isNotEmpty() }
     val date = LocalDate.now()
     val plan = today(programs, trained, date)

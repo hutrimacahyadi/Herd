@@ -54,7 +54,7 @@ fun FavoritesScreen(
                     Row(Modifier.fillMaxWidth().press { onOpen(e) }, Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
                         Picture(e.id, Modifier.size(80.dp).clip(RoundedCornerShape(16.dp)).background(Mist).padding(4.dp))
                         Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
-                            Text(e.name, color = Ink, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(e.title, color = Ink, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text("${e.muscles.maxByOrNull { it.share }?.name ?: ""} · ${e.equipment}", color = Quiet, fontSize = 13.sp)
                         }
                     }
